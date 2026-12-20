@@ -17,7 +17,7 @@ public final class SettingsSectionsJvmTest {
     private static void yes(boolean b, String what) { n++; if (!b) throw new AssertionError(what); }
 
     public static void main(String[] a) {
-        // the ten sections, in the sidebar's order, each with its icon
+        // the eleven sections, in the sidebar's order, each with its icon
         List<String> labels = new ArrayList<>();
         for (SettingsSections.Section s : SettingsSections.ALL) {
             labels.add(s.label);
@@ -28,17 +28,17 @@ public final class SettingsSectionsJvmTest {
                 eq(s.key.equals("screens") ? k.icon : s.icon, SettingsSections.icon(s, k));
             eq(s.icon, SettingsSections.icon(s, DeviceScreens.Kind.TWO_SCREENS));
         }
-        eq("[Library, Console, Graphics, Controls, Screens, Users, App, Help, Developer, About]", labels);
+        eq("[Library, Console, Graphics, Controls, Screens, Users, App, Developer, About]", labels);
         eq(labels, SettingsSections.names());
 
         // the rows of the long page, by the heading they were built under
         eq("library/Folders", SettingsSections.place("Game folder", "Library"));
         // PEANUTS: every folder a row of its kind, then Add folder, then the per-game Folders and Rescan (issue #546)
         eq("library/Folders", SettingsSections.place("Update and DLC folder", "Library"));
-        eq("library/Folders", SettingsSections.place("Build folder", "Library"));
+        eq("library/Folders", SettingsSections.place("Build folder", "Library"));   // GANUPI: Build is part of Library again
         eq("library/Folders", SettingsSections.place("Add folder", "Library"));
         SettingsSections.Section lib = SettingsSections.section("library");
-        String[] folderOrder = {"Game folder", "Update and DLC folder", "Build folder", "Add folder", "Folders", "Rescan"};
+        String[] folderOrder = {"Game folder", "Update and DLC folder", "Add folder", "Folders"};
         for (int i = 1; i < folderOrder.length; i++)
             yes(SettingsSections.order(lib, "Folders", folderOrder[i - 1]) < SettingsSections.order(lib, "Folders", folderOrder[i]), folderOrder[i - 1] + " before " + folderOrder[i]);
         eq("addons", SettingsSections.place("Update and DLC folder", "Library").icon);   // PEANUTS: its own folder icon (pi_addons)
@@ -53,7 +53,7 @@ public final class SettingsSectionsJvmTest {
         eq("screens/Second screen", SettingsSections.place("Swap screens", "Library"));
         eq("screens/Second screen", SettingsSections.place("Match main screen brightness", "Library"));   // #1666
         eq("sun", SettingsSections.place("Match main screen brightness", "Library").icon);
-        eq("screens/Display", SettingsSections.place("Keep the screen on while preparing", "System"));
+        eq("library/Builds", SettingsSections.place("Keep the screen on while preparing", "System"));
         // PEANUTS: the Xbox button label swap row is removed (owner 2026-11-26)
         eq("users/Users", SettingsSections.place("Users", "System"));
         eq("users/Miis", SettingsSections.place("Miis", "Library"));
@@ -61,12 +61,11 @@ public final class SettingsSectionsJvmTest {
         eq("app/In-game panel", SettingsSections.place("Mods tab", "Library"));   // PEANUTS: not under Controls, which is the controller's
         eq("app/Updates", SettingsSections.place("Check for updates", "Updates"));
         eq("app/Extras", SettingsSections.place("Smooth Experience", "Library"));   // PEANUTS: Smooth Experience (dev.peanuts.smooth), built with Library's rows
-        eq("app/Extras", SettingsSections.place("Start screen", "Library"));   // its parts right under it
         eq("app/Extras", SettingsSections.place("Play with other apps' sound", "Library"));   // PEANUTS: #819, built with Library's rows
         eq("audio", SettingsSections.place("Play with other apps' sound", null).icon);
         eq("developer/Testing", SettingsSections.place("Developer view", "Library"));
-        eq("help/Questions and logs", SettingsSections.place("Questions and answers", "Updates"));
-        eq("help/Questions and logs", SettingsSections.place("Share log", "Help"));
+        eq("about/Questions and logs", SettingsSections.place("Questions and answers", "Updates"));
+        eq("about/Questions and logs", SettingsSections.place("Share log", "Help"));
         eq("developer/Testing", SettingsSections.place("Advanced", "System"));
         eq("developer/Testing", SettingsSections.place("ADB control (debug)", "Help"));
         eq("graphics", SettingsSections.place("Upscaler", null).section.key);   // the title decides, whatever the heading
@@ -115,7 +114,6 @@ public final class SettingsSectionsJvmTest {
         eq("swap-off", SettingsSections.icon(SettingsSections.place("Swap screens", null), "Swap screens", "Onward", null));   // a word, not a prefix: the table's icon
         eq("screens-cover", SettingsSections.icon(screens, "Games without a companion", "The game's cover stays on the second screen", null));
         eq("screens-android", SettingsSections.icon(screens, "Games without a companion", "Needs Bottom screen on.", null));
-        eq("screen-rotate", SettingsSections.icon(screens, "Screen rotation", "Automatic: the game follows the phone's rotation", null));
         eq("screen-landscape", SettingsSections.icon(screens, "Screen rotation", "Landscape: the game window stays horizontal", null));
         eq("screen-landscape", SettingsSections.icon(screens, "Screen rotation", "Landscape (fixed): the game window keeps one landscape side", null));
         eq("screen-landscape-reverse", SettingsSections.icon(screens, "Screen rotation", "Reverse landscape (fixed): the game window keeps the other", null));

@@ -98,14 +98,24 @@ public final class SettingsPage {
         pages.clear();
         for (SettingsSections.Section s : SettingsSections.ALL)
             pages.put(s.key, column(a, s, placed.getOrDefault(s.key, new HashMap<>()), loose.getOrDefault(s.key, new ArrayList<>())));
+        for (SettingsSections.Section s : SettingsSections.ALL) {   // GANUPI: Users under Console, Screens under Graphics (SettingsSections.foldedInto)
+            LinearLayout host = pages.get(String.valueOf(SettingsSections.foldedInto(s))), page = pages.get(s.key);
+            if (host != null && page != null) PUi.add(host, page, 4, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         entries.clear();
         if (wide) sidebar(a, content);
-        if (SettingsSections.section(current) == null) current = "library";
+        if (SettingsSections.foldedInto(SettingsSections.section(current)) != null) current = SettingsSections.foldedInto(SettingsSections.section(current));
+        if (SettingsSections.section(current) == null || SettingsSections.hidden(SettingsSections.section(current))) current = "library";
         hubPage = wide ? null : hub(a);
         boolean hub = atHub;   // a phone turned on its side shows the sidebar; upright again, its list comes back unless a section was picked meanwhile
         if (!wide && hub) showHub(false);
         else show(current, false);
         atHub = hub;
+        if (pendingGo != null) {   // GANUPI: goSoon's section, now that Settings is laid out
+            String n = pendingGo;
+            pendingGo = null;
+            if (android.os.SystemClock.uptimeMillis() - pendingAt < 2000) content.post(() -> go(a, n));
+        }
         if (wide && !content.isInTouchMode()) content.post(() -> {   // a controller: the focus starts on the selected section (a page that keeps its place moves it on after)
             if (pane != content) return;
             for (View e : entries) if (e.isSelected()) { e.requestFocus(); break; }
@@ -243,6 +253,7 @@ public final class SettingsPage {
         LinearLayout row = null;
         int n = 0;
         for (SettingsSections.Section s : SettingsSections.ALL) {
+            if (!SettingsSections.listed(s)) continue;   // GANUPI: hidden or folded into another
             if (n % cols == 0) { row = PUi.row(a); row.setBaselineAligned(false); PUi.add(col, row, n == 0 ? 14 : 12); }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
             if (n % cols > 0) lp.setMarginStart(PUi.dp(a, 12));
@@ -295,7 +306,7 @@ public final class SettingsPage {
     private static void overview(Activity a, LinearLayout col) {
         PUi.add(col, appCard(a), 14);
         List<SettingsSections.Section> grid = new ArrayList<>();
-        for (SettingsSections.Section s : SettingsSections.ALL) if (!s.key.equals("about") && !s.key.equals("developer")) grid.add(s);
+        for (SettingsSections.Section s : SettingsSections.ALL) if (!s.key.equals("about") && SettingsSections.listed(s)) grid.add(s);
         for (int i = 0; i < grid.size(); i += 2) {
             LinearLayout row = PUi.row(a);
             row.setBaselineAligned(false);
@@ -306,13 +317,7 @@ public final class SettingsPage {
                 row.addView(k < grid.size() ? card(a, grid.get(k)) : new android.widget.Space(a), lp);
             }
         }
-        SettingsSections.Section dev = SettingsSections.section("developer");
-        LinearLayout list = PUi.add(col, PUi.listCard(a), 14);
-        PUi.Setting r = new PUi.Setting(a, "", dev.label, v -> open(v, dev.key)).value(SettingsSections.brief(dev)).chevron(a);
-        likeUpstream(r.view);
-        tileIcon(r.view, icon(dev));
-        r.view.setTag(new Entry(dev.key));   // showHub puts a controller back on it
-        list.addView(r.view);
+        // GANUPI: no Developer entry (SettingsSections.hidden)
     }
 
     /** About as the overview's head: the app's badge (its theme's), its name, and the peanuts cracked so far */
@@ -326,15 +331,15 @@ public final class SettingsPage {
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 8), 0);
-        t.addView(PUi.text(a, "Peanuts Native", 20, R.color.bn_text, 800));
+        t.addView(PUi.text(a, "Ganupi Native", 20, R.color.bn_text, 800));
         TextView line = PUi.text(a, "", 13, R.color.bn_text_2, 400);
         PUi.add(t, line, 2);
         c.addView(t, PUi.weight());
         c.addView(chevron(a));
         Runnable g = () -> {
-            long n = Cracked.total(a);
-            line.setText(n > 0 ? AboutPage.number(n) + (n == 1 ? " peanut cracked" : " peanuts cracked") : SettingsSections.brief(s));
-            c.setContentDescription(s.label + ", Peanuts Native. " + line.getText());
+            String id = dev.nxnative.android.BuildConfig.NX_PEANUTS_ID;   // GANUPI: the version, not the peanuts cracked
+            line.setText(!id.isEmpty() ? id : SettingsSections.brief(s));
+            c.setContentDescription(s.label + ", Ganupi Native. " + line.getText());
         };
         g.run();
         glances.add(g);
@@ -513,6 +518,30 @@ public final class SettingsPage {
         return true;
     }
 
+    /** GANUPI: go, once Settings that was just opened is laid out (go is false until its pane is on the window): tried again each frame, for up to a second */
+    public static void goSoon(Activity a, String name) {
+        pendingGo = name;   // and once more when Settings is laid out next, within the next two seconds (opening it from Home lays it out after this)
+        pendingAt = android.os.SystemClock.uptimeMillis();
+        goSoon(a, name, 60);
+    }
+
+    private static String pendingGo;
+    private static long pendingAt;
+
+    private static void goSoon(Activity a, String name, int tries) {
+        if (go(a, name) || tries <= 0 || a.isFinishing()) return;
+        a.getWindow().getDecorView().postOnAnimation(() -> goSoon(a, name, tries - 1));
+    }
+
+    /** GANUPI: a loose line in a card (a note under a row, as "Firmware and keys should be the same version.") keeps clear of the card's edge */
+    private static View inset(Activity a, View v) {
+        if (v instanceof TextView && !(v instanceof android.widget.Button) && v.getPaddingLeft() < PUi.dp(a, 12)) {
+            int side = PUi.dp(a, 18);
+            v.setPadding(side, Math.max(v.getPaddingTop(), PUi.dp(a, 6)), side, Math.max(v.getPaddingBottom(), PUi.dp(a, 12)));
+        }
+        return v;
+    }
+
     // ---- The rows ----
 
     /** The rows of upstream's column in order, each with the heading it was under; the header and the loose lines between the cards are left out */
@@ -623,9 +652,15 @@ public final class SettingsPage {
     private static LinearLayout column(Activity a, SettingsSections.Section s, Map<String, List<Item>> groups, List<Item> loose) {
         LinearLayout col = new Page(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(top(a, s));
-        if (!wide) PUi.add(col, line(a, s.line, 13), 4);
-        if (s.key.equals("about")) { AboutPage.fill(a, col, wide || tablet, buildTag, () -> press("Check for updates"), () -> press("Questions and answers")); return col; }   // a tablet: About in two columns, as on a wide screen
+        boolean folded = SettingsSections.foldedInto(s) != null;   // GANUPI: under another section's page: no title of its own
+        if (!folded) col.addView(top(a, s));
+        else PUi.add(col, PUi.section(a, s.label), 14);   // GANUPI: its name over its part of the host's page (Users, Screens)
+        if (!wide && !folded && !s.key.equals("about")) PUi.add(col, line(a, s.line, 13), 4);   // GANUPI: About has no line under its title
+        if (s.key.equals("about")) {   // GANUPI: About: the app's page, then Help's groups under it (Checks, Questions and logs)
+            AboutPage.fill(a, col, wide || tablet, buildTag, () -> press("Check for updates"), () -> press("Questions and answers"));
+            cards(a, s, groups, col, false, java.util.Collections.emptyList());
+            return col;
+        }   // a tablet: About in two columns, as on a wide screen
         if (s.key.equals("users")) {   // the users as cards, Who's playing? and the Miis (dev.peanuts.users); a tablet: four a row
             LinearLayout more = new LinearLayout(a);   // then the section's other groups (amiibo): UsersPage puts them back at its end each time it draws anew
             more.setOrientation(LinearLayout.VERTICAL);
@@ -655,7 +690,7 @@ public final class SettingsPage {
             LinearLayout card = PUi.add(into, PUi.listCard(a), 6);
             for (Item it : items) {
                 card.addView(it.view);
-                for (View v : it.after) card.addView(v);
+                for (View v : it.after) card.addView(inset(a, v));
             }
             first = false;
         }
@@ -673,7 +708,7 @@ public final class SettingsPage {
         TextView title = wide ? PUi.heading(a, s.label) : PUi.text(a, s.label, 22, R.color.bn_text, 800);
         title.setAccessibilityHeading(true);
         t.addView(title);
-        t.addView(wide ? line(a, s.line, 13) : line(a, "Settings", 12));
+        t.addView(wide && !s.key.equals("about") ? line(a, s.line, 13) : line(a, "Settings", 12));   // GANUPI: About under its title says only Settings
         h.addView(t, PUi.weight());
         h.addView(iconButton(a, "search", R.drawable.ic_search, "Search settings", v -> openSearch(a)));
         return h;
@@ -695,6 +730,8 @@ public final class SettingsPage {
 
     /** Another section shows: its page in the pane, scrolled to its top; animate when the player picked it */
     private static void show(String key, boolean animate) {
+        String into = SettingsSections.foldedInto(SettingsSections.section(key));   // GANUPI: a folded section shows its host's page
+        if (into != null) key = into;
         LinearLayout page = pages.get(key);
         if (page == null || pane == null) return;
         boolean changed = !key.equals(current) || (!wide && atHub);   // another section opens at its top; the same one built again stays where it was
@@ -722,9 +759,13 @@ public final class SettingsPage {
 
     /** The group's label scrolled to the top of the pane (the control interface); its card, null when the page has no such group */
     private static View scrollToGroup(String group) {
-        LinearLayout page = pages.get(current);
-        if (page == null || pane == null || !(pane.getParent() instanceof ScrollView)) return null;
+        LinearLayout found = pages.get(current);
+        if (found == null || pane == null || !(pane.getParent() instanceof ScrollView)) return null;
         ScrollView sv = (ScrollView) pane.getParent();
+        List<LinearLayout> look = new ArrayList<>();   // GANUPI: the page and the pages folded into it
+        look.add(found);
+        for (SettingsSections.Section f : SettingsSections.ALL) if (current.equals(SettingsSections.foldedInto(f)) && pages.get(f.key) != null) look.add(pages.get(f.key));
+        for (LinearLayout page : look)
         for (int i = 0; i < page.getChildCount(); i++) {
             View v = page.getChildAt(i);
             if (v instanceof TextView && v.isAccessibilityHeading() && group.equalsIgnoreCase(String.valueOf(((TextView) v).getText()).trim())) {
@@ -828,6 +869,7 @@ public final class SettingsPage {
         int p = PUi.dp(a, 5);
         card.setPadding(p, p, p, p);
         for (SettingsSections.Section s : SettingsSections.ALL) {
+            if (!SettingsSections.listed(s)) continue;   // GANUPI: hidden or folded into another
             View e = entry(a, s, v -> picked(v, s.key));
             entries.add(e);
             PUi.add(card, e, 1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -1198,7 +1240,7 @@ public final class SettingsPage {
         List<String> titles = new ArrayList<>(), texts = new ArrayList<>();
         for (SettingsSections.Section s : SettingsSections.ALL) {   // in the order Settings shows them
             LinearLayout page = pages.get(s.key);
-            if (page == null) continue;
+            if (page == null || SettingsSections.hidden(s)) continue;   // GANUPI: a hidden section is not searched
             for (int i = 0; i < page.getChildCount(); i++) {
                 if (!(page.getChildAt(i) instanceof LinearLayout)) continue;
                 LinearLayout card = (LinearLayout) page.getChildAt(i);

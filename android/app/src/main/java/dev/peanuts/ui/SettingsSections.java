@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The ten sections of Settings (in place of one long page), as data: each section's label, icon,
+ * The eleven sections of Settings (in place of one long page), as data: each section's label, icon,
  * line under its title and groups, and in each group the rows by their title as Settings builds them (upstream's MainActivity.buildSettings and
  * LibrarySettings.add), each with the Peanuts icon of its tile. SettingsPage puts the rows Settings built into these places. A row this table does not
  * know (upstream added one) goes to the section of the heading it was built under, in a group "More", so nothing is lost after an update.
@@ -46,18 +46,38 @@ public final class SettingsSections {
         @Override public String toString() { return section.key + "/" + group; }
     }
 
+    /** GANUPI: sections Settings does not show (their rows are still made, so their defaults hold): Developer, for testing and adb only */
+    public static boolean hidden(Section s) { return s != null && "developer".equals(s.key); }
+
+    /**
+     * GANUPI: the section whose page this one's page goes under, with no entry of its own in the sections (owner 2026-12-21: Users with Console, Screens
+     * with Graphics); null for a section with its own entry. Its rows keep their places, so search and the control interface still find them
+     */
+    public static String foldedInto(Section s) {
+        if (s == null) return null;
+        if (s.key.equals("users")) return "console";
+        if (s.key.equals("screens")) return "graphics";
+        return null;
+    }
+
+    /** GANUPI: whether the section has an entry of its own in the sidebar, the hub and the sections list */
+    public static boolean listed(Section s) { return !hidden(s) && foldedInto(s) == null; }
+
     public static final String MORE = "More";
     private static final String DEFAULTS = "For every game. A game's own settings come first.";
 
     private static Row r(String title, String icon) { return new Row(title, icon); }
 
     public static final List<Section> ALL = Collections.unmodifiableList(java.util.Arrays.asList(
-            new Section("library", "Library", "library", "Where the app finds your games, the space they take and the time you played.",
-                    new Group("Folders", r("Game folder", "folder-games"), r("Update and DLC folder", "addons"), r("Build folder", "folder-build"), r("Saves folder", "folder-saves"), r("Frontend pictures", "picture"), r("Frontend folder", "external"), r("Add folder", "add"),
-                            r("Folders", "folder"), r("Rescan", "search")),
-                    new Group("Builds", r("Only while charging", "battery"), r("Overnight", "sleep")),
-                    new Group("PC", r("Ignore PCs", "link")),
-                    new Group("Space", r("Load NSP / XCI directly", "storage"), r("Free up space", "trash"), r("Storage", "storage")),
+            // GANUPI: Library and Build in one section (owner 2026-12-21: "library dijadikan satu dengan built"): the games and their builds, the folders,
+            // when builds run, the space and the play time. Frontend pictures, Frontend folder, Ignore PCs, Overnight and Build kits are gone ("fitur yang
+            // tidak terpakai dihapus saja")
+            new Section("library", "Library", "library", "Your games and their builds, where the app finds them, when builds run, the space they take and the time you played.",
+                    new Group("Games", r("Your games", "library"), r("Add game", "add"), r("Rescan", "search")),   // the game list (SettingsGames), GANUPI: or the build queue (its Queue)
+                    new Group("Folders", r("Game folder", "folder-games"), r("Update and DLC folder", "addons"), r("Saves folder", "folder-saves"), r("Build folder", "folder-build"), r("Add folder", "add"),
+                            r("Folders", "folder")),
+                    new Group("Builds", r("Load NSP / XCI directly", "storage"), r("Only while charging", "battery"), r("Keep the screen on while preparing", "awake")),
+                    new Group("Space", r("Storage", "storage"), r("Free up space", "trash")),
                     new Group("Play time", r("Played", "clock"))),
             new Section("console", "Console", "console", "What games find on a console of their own: its keys, its firmware, its language and its clock.",
                     new Group("Keys and firmware", r("Keys", "key"), r("Firmware", "firmware")),
@@ -65,20 +85,21 @@ public final class SettingsSections {
                     new Group("Clock", r("Time of day", "clock"))),
             new Section("graphics", "Graphics", "driver", DEFAULTS,
                     new Group("Driver", r("GPU driver", "driver")),
-                    new Group("Picture", r("Console mode", "docked"), r("Resolution", "resolution"), r("Resolution scale", "scale"), r("Upscaler", "upscale"),
-                            r("FSR sharpness", "contrast"), r("CRT filter", "crt"), r("CRT filter on the bottom screen", "crt"), r("Dynamic resolution", "dynamic")),
-                    new Group("Speed", r("Frame rate cap", "gauge"), r("Frame generation", "frame-gen"), r("Use fast cores", "cores"), r("Overlay", "list"))),
+                    // GANUPI: in a game's Graphics order (GameAreas): Picture preset and Display as there; Dynamic resolution under Speed
+                    new Group("Picture", r("Resolution", "resolution"), r("Picture preset", "upscale"), r("Console mode", "docked"), r("Resolution scale", "scale"), r("Upscaler", "upscale"),
+                            r("Output resolution", "upscale"), r("FSR sharpness", "contrast"), r("Display", "display"), r("CRT filter", "crt"), r("CRT filter on the bottom screen", "crt")),
+                    new Group("Speed", r("Frame rate cap", "gauge"), r("Dynamic resolution", "dynamic"), r("Frame generation", "frame-gen"), r("Use fast cores", "cores"), r("Overlay", "list"))),
             new Section("controls", "Controls", "controller", DEFAULTS,
                     new Group("Controllers", r("Controllers", "controller")),
                     new Group("Touch", r("On-screen controller", "touch-controls")),
-                    new Group("In game", r("Controller: in-game panel", "controller"), r("Quick menu button", "menu"))),
+                    new Group("In game", r("Controller: in-game panel", "controller"), r("Button icons in games", "controller"), r("Quick menu button", "menu"))),
             // Screens: a device without a second screen builds no row of Second screen (LibrarySettings), so the group is not there (ScreensCard names its rows)
             new Section("screens", "Screens", "companion", "What each screen shows, where the companion goes, and when the screen stays on.",
                     new Group("Second screen", r("Bottom screen", "companion"), r("Games without a companion", "screens-cover"), r("Swap screens", "swap-off"),
                             r("Match main screen brightness", "sun")),
                     new Group("Companion", r("Companion beside the game", "beside"), r("Companion on a TV", "tv-companion"), r("Dual-screen companions", "companion")),
                     new Group("TV", r("TV and monitors", "tv")),
-                    new Group("Display", r("Screen rotation", "screen-landscape"), r("Keep the screen on while preparing", "awake"))),
+                    new Group("Display", r("Screen rotation", "screen-landscape"))),
             new Section("users", "Users", "user", "Who plays, and the Miis and amiibo games can use.",
                     new Group("Users", r("Users", "user")),
                     new Group("Miis", r("Miis", "mii")),
@@ -89,28 +110,28 @@ public final class SettingsSections {
                     new Group("Pop-ups", r("Pop-ups", "info"), r("Place in games", "aim"), r("Pop-up time", "clock"), r("Pop-up size", "scale"),
                             r("Pop-ups at once", "layers"), r("Pop-up sound", "sound")),
                     new Group("In-game panel", r("Mods tab", "mods")),
-                    new Group("Updates", r("App update", "download"), r("Check for updates", "update"), r("Changelog", "log"), r("Beta updates", "update"), r("Build kits", "kit"), r("Mod kits", "kit")),
-                    new Group("Extras", r("Smooth Experience", "peanut"), r("Start screen", "play"), r("Preparing graphics notice", "hourglass"),
+                    new Group("Updates", r("App update", "download"), r("Check for updates", "update"), r("Changelog", "log"), r("Beta updates", "update"), r("Mod kits", "kit")),
+                    new Group("Extras", r("Smooth Experience", "peanut"), r("Preparing graphics notice", "hourglass"),
                             r("Graphics driver notice", "driver"), r("Play with other apps' sound", "audio"))),
-            new Section("help", "Help", "info", "Checks for this device, the log, and answers to common questions.",
-                    new Group("Checks", r("Readiness check", "check"), r("Graphics self-test", "self-test")),
-                    new Group("Questions and logs", r("Questions and answers", "question"), r("Share log", "share"))),
             new Section("developer", "Developer", "developer", "For testing and for adb. Leave these as they are unless you were asked to change one.",
                     new Group("Testing", r("Advanced", "settings"), r("Tester settings", "flask"), r("ADB control (debug)", "usb"), r("Developer view", "terminal"))),
-            new Section("about", "About", "peanut", "The app, the games in it and the people who made it.")));
+            // GANUPI: Help is part of About (owner 2026-12-21): the app, then its checks, answers and log; the section is named About
+            new Section("about", "About", "star", "The app, the people who made it, checks for this device, the log and answers to common questions.",
+                    new Group("Checks", r("Readiness check", "check"), r("Graphics self-test", "self-test")),
+                    new Group("Questions and logs", r("Questions and answers", "question"), r("Share log", "share")))));
 
     /** What each section holds, in a few words: a tablet's tile of it (SettingsPage's hub) */
     private static final String[][] SUMMARY = {
-            {"library", "Game, update and DLC folders, builds, space and play time"}, {"console", "Keys, firmware, language and the clock"},
-            {"graphics", "GPU driver, picture and speed"}, {"controls", "Buttons, touch controls and the controller"},
-            {"screens", "Both screens, the companion, a TV, rotation, keeping the screen on"}, {"users", "Users, Miis and amiibo"},
+            {"library", "Your games and their builds, folders, saves, space and play time"}, {"console", "Keys, firmware, language, the clock, users, Miis and amiibo"},
+            {"graphics", "GPU driver, picture, speed, the companion, a TV and rotation"}, {"controls", "Buttons, touch controls and the controller"},
+            {"screens", "Both screens, the companion, a TV and rotation"}, {"users", "Users, Miis and amiibo"},
             {"app", "Home view, theme, haptics, motion, sounds, pop-ups, the in-game panel, updates, Smooth Experience and other apps' sound"},
-            {"help", "Readiness check, self-test, log and answers"}, {"developer", "Advanced, tester settings, adb and Developer view"},
-            {"about", "The app, its games, credits, licenses and Peanuts cracked"}};
+            {"developer", "Advanced, tester settings, adb and Developer view"},
+            {"about", "The app, credits and licenses, checks for this device, the log and answers"}};
 
     /** A section's few words of what it holds; its line when there are none. Screens' on a device without a second screen speaks of one screen */
     public static String summary(Section s, DeviceScreens.Kind kind) {
-        if (s.key.equals("screens") && kind != DeviceScreens.Kind.TWO_SCREENS) return "The companion beside the game, a TV, rotation, keeping the screen on";
+        if (s.key.equals("screens") && kind != DeviceScreens.Kind.TWO_SCREENS) return "The companion beside the game, a TV and rotation";
         for (String[] x : SUMMARY) if (x[0].equals(s.key)) return x[1];
         return s.line;
     }
@@ -165,10 +186,10 @@ public final class SettingsSections {
 
     /** What each section holds in the fewest words: a phone's card of it when it has no value to show */
     private static final String[][] BRIEF = {
-            {"library", "Folders, builds and space"}, {"console", "Keys, firmware and the clock"}, {"graphics", "Driver, picture and speed"},
+            {"library", "Games, builds and space"}, {"console", "Keys, firmware and the clock"}, {"graphics", "Driver, picture and speed"},
             {"controls", "Buttons, touch and controller"}, {"screens", "Companion, TV and rotation"}, {"users", "Users, Miis and amiibo"},
-            {"app", "Look, feel and updates"}, {"help", "Checks, log and answers"}, {"developer", "Advanced and testing"},
-            {"about", "The app, credits and licenses"}};
+            {"app", "Look, feel and updates"}, {"developer", "Advanced and testing"},
+            {"about", "Version, checks and help"}};
 
     public static String brief(Section s) {
         for (String[] x : BRIEF) if (x[0].equals(s.key)) return x[1];
@@ -185,7 +206,7 @@ public final class SettingsSections {
             {"Swap screens", "On", "swap-on", "Off", "swap-off"},
             {"Companion beside the game", "on", "beside", "off", "screen-landscape"},
             {"Companion on a TV", "on", "tv-companion", "off", "tv"},
-            {"Screen rotation", "Automatic", "screen-rotate", "Landscape", "screen-landscape", "Reverse", "screen-landscape-reverse"},
+            {"Screen rotation", "Landscape", "screen-landscape", "Reverse", "screen-landscape-reverse"},   // GANUPI: always landscape, no Automatic
             {"Keep the screen on while preparing", "on", "awake", "off", "sleep"},
             {"Console mode", "Docked", "docked", "Handheld", "console"}};
 
@@ -215,7 +236,7 @@ public final class SettingsSections {
     /** Upstream's headings of the one long page, and the section their rows belong to now (for a row the table does not know, and for Ctl's old names) */
     private static final String[][] HEADINGS = {
             {"Library", "library"}, {"Updates", "app"}, {"Display", "screens"}, {"Controls", "controls"}, {"Performance and picture", "graphics"},
-            {"Game defaults", "graphics"}, {"System", "console"}, {"Help", "help"}, {"About", "about"}};
+            {"Game defaults", "graphics"}, {"System", "console"}, {"Help", "about"}, {"About", "about"}};
 
     public static Section section(String key) {
         for (Section s : ALL) if (s.key.equals(key)) return s;

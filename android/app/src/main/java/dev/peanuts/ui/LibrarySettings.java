@@ -50,6 +50,9 @@ public final class LibrarySettings {
         PUi.add(content, PUi.section(a, "Library"), 16);
         LinearLayout card = PUi.add(content, PUi.listCard(a), 8);
         // a row that opens a picker or another screen ticks; Rescan, which acts at once, clicks (Haptics)
+        SettingsGames.add(a, card);   // GANUPI: every game, one under the other, to build native, play or remove (Home shows the ready ones only)
+        card.addView(new PUi.Setting(a, "➕", "Add game", Haptics.on(Haptics.Word.TICK, v -> { if (a instanceof dev.nxnative.android.MainActivity) ((dev.nxnative.android.MainActivity) a).addGame(); }))
+                .value("A dump folder, a .nup or an NSP file").chevron(a).view);
         LibraryFolders.rows(a, card);   // each folder a row, then Add folder (issue #546)
         keysRow = new PUi.Setting(a, "🔑", "Keys", Haptics.on(Haptics.Word.TICK, v -> pickKeys(a))).chevron(a);
         card.addView(keysRow.view);
@@ -63,26 +66,19 @@ public final class LibrarySettings {
                 .toggle(a, PeanutsPrefs.buildOnlyCharging(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.buildOnlyCharging(a, on); dev.peanuts.build.BuildPipeline.lookAgain(a); });
         charge.view.setOnClickListener(v -> charge.toggle.toggle());
         card.addView(charge.view);
-        PUi.Setting night = new PUi.Setting(a, "🌙", "Overnight", null).value("Builds start from " + dev.peanuts.build.BuildQueue.nightHours())
-                .toggle(a, PeanutsPrefs.buildOvernight(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.buildOvernight(a, on); dev.peanuts.build.BuildPipeline.lookAgain(a); if (on) askAlarms(a); });
-        night.view.setOnClickListener(v -> night.toggle.toggle());
-        card.addView(night.view);
+        // GANUPI: no Overnight row (owner 2026-12-21: unused features go); PeanutsPrefs.buildOvernight is off for good
         directNspRow = new PUi.Setting(a, "", "Load NSP / XCI directly", null)
                 .toggle(a, PeanutsPrefs.directNsp(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.directNsp(a, on); refreshRows(); });
         directNspRow.view.setOnClickListener(v -> directNspRow.toggle.toggle());
         card.addView(directNspRow.view);
-        // PC: the builder on a computer may show what it does and what it can bring (PcBar); Ignore PCs leaves its file unread until it is off again
-        PUi.Setting pcRow = new PUi.Setting(a, "", "Ignore PCs", null).value(PcBar.lastLine(a))
-                .toggle(a, dev.peanuts.ctl.PcWatch.ignore(a), (b, on) -> { Feel.toggled(b, on); dev.peanuts.ctl.PcWatch.ignore(a, on); });
-        pcRow.view.setOnClickListener(v -> pcRow.toggle.toggle());
-        card.addView(pcRow.view);
+        // GANUPI: no Ignore PCs row (owner 2026-12-21: unused features go)
         card.addView(new PUi.Setting(a, "🧹", "Free up space", Haptics.on(Haptics.Word.TICK, v -> freeUpSpace(a)))
                 .value("Delete original dumps of games already built").chevron(a).view);
         String played = dev.peanuts.launch.PlayTime.totalLine(a);   // the total play time of every game (dev.peanuts.launch.PlayTime), once one was played
         if (played != null) { PUi.Setting pr = new PUi.Setting(a, "⏱️", "Played", null).value(played); pr.view.setClickable(false); pr.view.setFocusable(false); card.addView(pr.view); }
         // Home view (Settings › App › Look): how Home shows the games; the five at once, as the View button held on Home (Library.chooseView)
         homeViewRow = new PUi.Setting(a, "", "Home view", Haptics.on(Haptics.Word.TICK, v -> Library.chooseView(a, LibrarySettings::refreshRows))).chevron(a);   // no emoji: its tile is the "library" icon (SettingsSections)
-        card.addView(homeViewRow.view);
+        // GANUPI: Home has one view (the carousel): no Home view row
         // Theme: the Theme page (dev.peanuts.ui.ThemePage), the chosen theme's name as the value
         themeRow = new PUi.Setting(a, "🎨", "Theme", Haptics.on(Haptics.Word.TICK, v -> ThemePage.open(a))).chevron(a);
         card.addView(themeRow.view);
@@ -210,8 +206,8 @@ public final class LibrarySettings {
         card.addView(beta.view);
         // Build kits (dev.peanuts.build.Kits; SettingsSections puts the row under App › Updates): only an APK that downloads them has the row. An APK that brings
         // them and takes newer mod kits only has the row Mod kits in its place
-        if (dev.peanuts.build.Kits.remote()) card.addView(KitsUi.row(a));
-        else if (dev.peanuts.build.ModKits.fetches()) card.addView(KitsUi.modRow(a));
+        // GANUPI: no Build kits row (owner 2026-12-21: unused features go); a build that needs a kit still asks to download it (Library's kit prompt)
+        if (!dev.peanuts.build.Kits.remote() && dev.peanuts.build.ModKits.fetches()) card.addView(KitsUi.modRow(a));
         // Smooth Experience (dev.peanuts.smooth; SettingsSections puts the row under App › Extras): its switch (on by default), and right under it, while it is on, one switch
         // per thing it takes away (SmoothItems, all on by default), in a tinted block set in under the switch's title, so they read as its parts. The block
         // is not a row of its own: SettingsPage carries it with the row it follows
@@ -225,7 +221,7 @@ public final class LibrarySettings {
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         bp.leftMargin = PUi.dp(a, 52); bp.rightMargin = PUi.dp(a, 6); bp.bottomMargin = PUi.dp(a, 6);   // under the switch's title, not its tile
         card.addView(smoothBox, bp);
-        smoothPart(a, smoothBox, new PUi.Setting(a, "", "Start screen", null), dev.peanuts.smooth.SmoothItems.START_LOG);
+        // GANUPI: no Start screen switch: a game always starts on its loading screen (Smooth.hides)
         smoothPart(a, smoothBox, new PUi.Setting(a, "", "Preparing graphics notice", null), dev.peanuts.smooth.SmoothItems.WARM);
         smoothPart(a, smoothBox, new PUi.Setting(a, "", "Graphics driver notice", null), dev.peanuts.smooth.SmoothItems.SKIP);
         // Play with other apps' sound (#819; SettingsSections puts the row under App › Extras): off, a game asks for the audio focus as before; on, it plays beside

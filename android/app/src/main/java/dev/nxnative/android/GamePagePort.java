@@ -65,6 +65,13 @@ public final class GamePagePort {
         return true;
     }
 
+    /** GANUPI: Settings › Build's bin on a ready game: the game off Home with its build, its game file and saves kept (GameDelete asks first) */
+    public static void delete(android.app.Activity act, String titleId) {
+        if (!(act instanceof MainActivity) || titleId == null) return;
+        Game g = byTitle(act, titleId);
+        if (g != null) GameDelete.ask((MainActivity) act, g, null);
+    }
+
     // PEANUTS begin: a game without a build, the Builds page
     /** The page of a game the library found but that has no build yet: Build, Files and Help, none of upstream's rows (they need a game in its list) */
     private static void scanned(MainActivity a, LinearLayout content, Game g, Runnable again, Runnable close) {
@@ -132,6 +139,19 @@ public final class GamePagePort {
      * dev.peanuts.ui.BuildsPage: Home's place drawn again (the Builds page opened or closed there, or from a game's page or Settings). MainActivity's page and
      * build are its own (private): called as its Back and a rebuild would
      */
+    public static boolean showSettings(android.app.Activity act) {   // GANUPI: Settings from a game's page (Back to Settings › Library), as Home's Settings button opens it
+        if (!(act instanceof MainActivity) || act.isFinishing() || act.isDestroyed()) return false;
+        try {
+            java.lang.reflect.Method page = MainActivity.class.getDeclaredMethod("page", boolean.class);
+            page.setAccessible(true);
+            page.invoke(act, true);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            android.util.Log.w("peanuts", "settings: " + e);
+            return false;
+        }
+    }
+
     public static void showHome(android.app.Activity act) {
         if (!(act instanceof MainActivity) || act.isFinishing() || act.isDestroyed()) return;
         try {

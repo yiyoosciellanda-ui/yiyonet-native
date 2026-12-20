@@ -99,6 +99,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         activeInstance = this;
+        GfxProfile.owned(this, titleId());   // GANUPI: a Global game with choices of its own (its in-game panel's last time) is This game from now on
         dev.peanuts.ui.GameControls.host(controlsHost = peanutsControls());   // PEANUTS: the stats page's console mode and frame rate cap pop-ups
         peanutsCtl = dev.peanuts.ctl.GameLink.register(this);   // PEANUTS: the same controls for the adb control's game command, from the launcher's process
         fitOrientation();
@@ -205,6 +206,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         panelHint(root);
         dev.peanuts.build.ShaderCapture.cover(this, root);   // PEANUTS: internal shader preparation stays behind a progress screen
         root.setOnApplyWindowInsetsListener((v, in) -> { insetOverlay(in); return in; });   // again whenever the insets change (a turn, a fold)
+        dev.peanuts.TvPicture.deviceLines = OutputRes.lines(this, titleId());   // GANUPI: Output resolution on the device's own screen
         setContentView(root);
         dev.peanuts.TvPicture.fit(this);   // PEANUTS: on a TV or monitor, a picture of at most 1080 lines and the TV's game mode (#358)
         immersive();
@@ -713,7 +715,12 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (prof != null) env.addAll(prof.optionsEnv(optEnv -> Prefs.gameOption(this, id, optEnv)));
         // PEANUTS: DM_VK_TU_FLUSHALL=1 (a game option) is TU_DEBUG=flushall, added here with the option's line: Turnip reads TU_DEBUG once, at the process's first Vulkan
         // device (the readiness check's), so a setenv in the host comes too late; a TU_DEBUG line of env.txt or the game's settings comes later and wins
-        if (env.contains("DM_VK_TU_FLUSHALL=1")) env.add("TU_DEBUG=flushall");
+        // GANUPI: DM_VK_TU_SYSMEM=1 (a game option) is TU_DEBUG=sysmem: Turnip draws every pass straight to memory instead of tile by tile, which takes most
+        // of the CPU cost of a pass's end away (each tile's commands are written there) for games with hundreds of passes a frame; joined with flushall
+        { List<String> tu = new ArrayList<>();
+          if (env.contains("DM_VK_TU_FLUSHALL=1")) tu.add("flushall");
+          if (env.contains("DM_VK_TU_SYSMEM=1")) tu.add("sysmem");
+          if (!tu.isEmpty()) env.add("TU_DEBUG=" + String.join(",", tu)); }
         // PEANUTS: DM_VK_IR3_NOPREAMBLE=1 (a game option) is IR3_SHADER_DEBUG=nopreamble for the same reason: Turnip's shader compiler reads it once, at its first device
         if (env.contains("DM_VK_IR3_NOPREAMBLE=1")) env.add("IR3_SHADER_DEBUG=nopreamble");
         // PEANUTS: DM_VK_BAR_SPLIT=1 (a game option; an option can only say 1) is DM_VK_BAR_KEEP=0: the replay ends the draw pass at every game barrier. A DM_VK_BAR_KEEP
@@ -786,7 +793,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (Prefs.instancedDraws(this, id)) env.add("DM_VK_INSTANCE=1");   // Game settings › Instanced draws
         if (Prefs.classicPasses(this, id)) env.add("DM_VK_CLASSIC_RP=1");   // Game settings › Classic render passes
         if (Prefs.skipLayersGame(id) && Prefs.skipLayers(this, id)) env.add("DM_VK_SKIP_FS=" + Prefs.skipLayersKeys(id));   // Game settings › Speedhack: Turn off hidden layers
-        env.add("DM_VK_PSO_ASYNC=" + (Prefs.psoAsync(this, id) ? 2 : 0));   // Game settings › Background pipelines (an env.txt line of the player's comes later and wins)
+        // GANUPI: four threads on a CPU of the 8 Elite's kind (six performance cores beside the game's two prime ones): two left a new scene's ~200 pipelines queued
+        // (Mario Tennis Aces on an 8 Elite Gen 5: 129 deep, 0.7 s the longest wait, 4284 draws skipped); the host's gate still bounds them by memory
+        env.add("DM_VK_PSO_ASYNC=" + (Prefs.psoAsync(this, id) ? (CpuClusters.primeAndMid() ? 4 : 2) : 0));   // Game settings › Background pipelines (an env.txt line of the player's comes later and wins)
         if (Prefs.ramSaver(this, id)) { env.add("DM_MEM_FILEBACK=1"); env.add("DM_MEM_FILEBACK_KINDS=shader,texture"); }   // Game settings › RAM saver: texture pools in a file in TMPDIR, the cache folder (vka_mem.c "File-backed pools"); lines of env.txt or the game's own come later and win
         String padMap = Prefs.padMap(this, id);   // Button mapping (Game settings, Settings): wins over the label swap's A/B for the buttons it names
         if (!padMap.isEmpty()) env.add("DM_PAD_MAP=" + padMap);
@@ -1094,6 +1103,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             } catch (java.io.FileNotFoundException e) {   // an APK built without fontTools: the host's [YELLOW] line says so
             } catch (IOException e) { unknownNotes.add("[nxlaunch] the button-icon font is not placed (" + e.getMessage() + "): button icons in game text draw as '?'"); }
             env.addAll(dev.peanuts.build.GameEnv.own(this, true));   // the Miis, the users' pictures, the firmware's fonts and MiiModel (OwnEnv); a line of the player's comes later and wins
+            psButtons(env);   // GANUPI: Settings › Controls › Button icons in games
             String gpuNote = settingsEnv(id, pack, env);   // PEANUTS: pass the pack build for FPSLocker selection
             cheatsMerged = false;   // PEANUTS: decided anew at each start (this screen's object may start a game again)
             File modHome = dev.peanuts.build.NspDirect.gameHome(game);   // PEANUTS: mods beside direct/, .nup, or inside folder dump
@@ -1171,7 +1181,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             pruneLaunchParams(getCacheDir(), oeParam);
             dev.peanuts.build.ShaderCapture.environment(this, env);   // PEANUTS: isolated silent capture, after user overrides
             for (String k : Readiness.unknownSwitches(user, KNOWN_SWITCHES)) unknownNotes.add(Readiness.unknownLine(k, switchFrom(k, files, id), KNOWN_SWITCHES));
-            boolean stretch = false;
+            boolean stretch = false, zoom = false;
             String testCrash = null;
             int picSize = PictureFit.SIZE_MAX;
             float picAspect = 16f / 9f;
@@ -1179,6 +1189,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             for (String kv : env) {   // the last line wins, as for the host
                 if (kv.startsWith("DM_OVERLAY=")) overlayEnv = !kv.substring(11).trim().equals("0");
                 if (kv.startsWith("DM_VK_STRETCH=")) stretch = envOn(kv.substring(14));
+                if (kv.startsWith("DM_VK_ZOOM=")) zoom = envOn(kv.substring(11));   // GANUPI
                 if (kv.startsWith("DM_VK_PICTURE_SIZE=")) picSize = PictureFit.size((int) envNum(kv.substring(19)));
                 if (kv.startsWith("DM_VK_PICTURE_ASPECT=")) {   // w:h, as the present reads it
                     String[] wh = kv.substring(21).trim().split(":");
@@ -1189,6 +1200,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             }
             runCtl = ctl == null || ctl.isEmpty() ? null : ctl;
             controls.setAspect(picAspect);
+            controls.setZoom(runZoom = zoom && !stretch);   // GANUPI: Zoom to fill: touches map to the picture as drawn, beyond the screen's edges
             controls.setPicture(runStretch = stretch, runPictureSize = picSize);
             String[] args = {"nxhost", packDir.getPath()};
             int r = Native.start(args, env.toArray(new String[0]), log.getPath(), files.getPath());
@@ -1251,7 +1263,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     /** Native.start returned 0 in this process: the game runs (until the process ends), and a new screen attaches to it instead of starting it */
     private static boolean hostRunning;
     /** The run's DM_VK_STRETCH (Game settings › Display, the in-game panel) and DM_VK_PICTURE_SIZE, as the host has them now, for a screen that attaches to the running game */
-    private static boolean runStretch;
+    private static boolean runStretch, runZoom;   // GANUPI: runZoom, DM_VK_ZOOM as the host has it now
     private static int runPictureSize = PictureFit.SIZE_MAX;
     /** The run's live control file (DM_CTL), null when an env line turned it off: the in-game panel's changes then apply at the next start */
     private static String runCtl;
@@ -1262,6 +1274,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     /** Whether the running game takes live switches (DM_CTL): the in-game panel says "applies at the next start" otherwise */
     boolean live() { return hostRunning && runCtl != null; }
     boolean runStretch() { return runStretch; }
+    boolean runZoom() { return runZoom; }   // GANUPI
     private static boolean runFill;   // PEANUTS: this run started with Display > Fill (the screen's own shape asked of the game), for the in-game panel's restart line
     boolean runFill() { return runFill; }   // PEANUTS
     int runPictureSize() { return runPictureSize; }
@@ -1271,17 +1284,45 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      * (DM_CTL, read within 100 ms and applied at the next present: vka_present.c), while the touch mapping takes the same rectangle at once (PictureFit.rect).
      * Without a live control file only the next start changes.
      */
-    void picture(boolean stretch, int sizePct) {
+    void picture(boolean stretch, int sizePct) { picture(stretch, false, sizePct); }
+
+    /**
+     * GANUPI: Settings › Controls › Button icons in games, PlayStation: the extension font this start serves (the firmware's DM_SHARED_FONT_EXT, else the
+     * stand-in in <files>/fonts) with ✕ ○ □ △ on A B X Y (PsButtons), written on the phone to <files>/fonts/ps/ and served instead. A font it cannot change
+     * keeps the icons as they are
+     */
+    private void psButtons(List<String> env) {
+        int mode = Prefs.buttonIcons(this);
+        if (mode == 0) return;
+        File src = new File(new File(getFilesDir(), "fonts"), GameFonts.EXT);
+        for (String l : env) if (l.startsWith("DM_SHARED_FONT_EXT=")) src = new File(l.substring("DM_SHARED_FONT_EXT=".length()));
+        try (java.io.InputStream in = getAssets().open(PsButtons.ASSET)) {
+            if (!src.isFile()) return;
+            byte[] out = PsButtons.apply(java.nio.file.Files.readAllBytes(src.toPath()), Streams.readAll(in), mode == 2);
+            if (out == null) { unknownNotes.add("[nxlaunch] button icons: " + src.getName() + " cannot be changed, A B X Y kept"); return; }
+            File dir = new File(new File(getFilesDir(), "fonts"), "ps");
+            String name = (src.getParentFile() != null && src.getParentFile().getName().equals("fonts") && src.getPath().contains("firmware") ? "firmware_" : "")
+                    + (mode == 2 ? "cross_a_" : "circle_a_") + GameFonts.EXT;
+            GameFonts.place(dir, name, out);
+            env.add("DM_SHARED_FONT_EXT=" + new File(dir, name).getPath());
+        } catch (IOException e) { unknownNotes.add("[nxlaunch] button icons: " + e.getMessage() + ", A B X Y kept"); }
+    }
+
+    /** GANUPI: with Zoom to fill (DM_VK_ZOOM): Fit, Stretch or Zoom, live as the others */
+    void picture(boolean stretch, boolean zoom, int sizePct) {
         String id = titleId();
         int sz = PictureFit.size(sizePct);
+        zoom = zoom && !stretch;
         Prefs.stretch(this, id, stretch);
+        Prefs.zoom(this, id, zoom);
         Prefs.pictureSize(this, id, sz);
         if (!live()) return;
         try (java.io.FileWriter w = new java.io.FileWriter(runCtl, true)) {
-            w.write("env DM_VK_STRETCH=" + (stretch ? 1 : 0) + "\nenv DM_VK_PICTURE_SIZE=" + sz + "\n");
+            w.write("env DM_VK_STRETCH=" + (stretch ? 1 : 0) + "\nenv DM_VK_ZOOM=" + (zoom ? 1 : 0) + "\nenv DM_VK_PICTURE_SIZE=" + sz + "\n");
         } catch (IOException e) { Native.note("[RED] picture: the setting could not be sent to the game (" + e.getMessage() + "); it applies at the next start"); return; }
-        if (stretch != runStretch || sz != runPictureSize) Native.note("picture: " + (stretch ? "stretched" : "fitted") + " at " + sz + " % (the in-game panel)");
-        runStretch = stretch; runPictureSize = sz;
+        if (stretch != runStretch || zoom != runZoom || sz != runPictureSize) Native.note("picture: " + (stretch ? "stretched" : zoom ? "zoomed to fill" : "fitted") + " at " + sz + " % (the in-game panel)");
+        runStretch = stretch; runZoom = zoom; runPictureSize = sz;
+        controls.setZoom(zoom);
         controls.setPicture(stretch, sz);
     }
 
@@ -1327,6 +1368,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         overlay.setVisibility(View.GONE);
         input = Native.hasInput();
         started = true;
+        controls.setZoom(runZoom);   // GANUPI
         controls.setPicture(runStretch, runPictureSize);
         hostSetup();
         prewarmTick();   // PEANUTS: restore the progress cover after recreation
@@ -2073,6 +2115,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (dev.peanuts.build.ShaderCapture.active(this) && gamepad(e.getSource())) return true;   // PEANUTS: no gameplay input during preparation
+        if (prewarmCover != null && gamepad(e.getSource()) && prewarmCover.padKey(e)) return true;   // GANUPI: B cancels the preparation
         if (prewarmCover != null && gamepad(e.getSource())) return super.dispatchKeyEvent(e);   // PEANUTS: Preparing shaders: the pad moves over its buttons; nothing goes to the game or the panel under it
         if (dev.peanuts.ui.StartCover.takesPad() && gamepad(e.getSource())) return super.dispatchKeyEvent(e);   // PEANUTS: the start screen's failure card: the pad moves over Share log and Close
         if (panel == null) return super.dispatchKeyEvent(e);   // no host for this game (onCreate): only the message is shown

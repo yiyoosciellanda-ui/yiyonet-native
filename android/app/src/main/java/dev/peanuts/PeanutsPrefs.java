@@ -68,7 +68,7 @@ public final class PeanutsPrefs {
     public static void addonDirs(Context c, List<String> dirs) { list(c, new String[] {"update_dir", "dlc_dir"}, "addon_dirs_extra", dirs); }
 
     /** The folders with a frontend's scraped pictures (FolderKinds.MEDIA, GamePictures.sync), the first searched first */
-    public static List<String> mediaDirs(Context c) { return dev.peanuts.folders.FolderList.read(java.util.Collections.emptyList(), extra(c, "media_dirs")); }
+    public static List<String> mediaDirs(Context c) { return java.util.Collections.emptyList(); }   // GANUPI: Frontend pictures is gone (owner 2026-12-21)
     public static void mediaDirs(Context c, List<String> dirs) { list(c, new String[0], "media_dirs", dirs); }
 
     /** A JSON list of paths in key ("[]" when none or unreadable) */
@@ -134,7 +134,7 @@ public final class PeanutsPrefs {
 
     /** Settings › Library's Frontend folder (FolderKinds.FRONTEND): null (default) = off. A folder the user picked, where every game ready to play gets its
      *  entry for frontends (dev.peanuts.launch.FrontendFolder) */
-    public static String frontendDir(Context c) { return of(c).getString("frontend_dir", null); }
+    public static String frontendDir(Context c) { return null; }   // GANUPI: Frontend folder is gone (owner 2026-12-21)
     public static void frontendDir(Context c, String p) { put(c, "frontend_dir", p); }
     /** Folders that were the Frontend folder and still hold the app's entries (turned off or swapped while they could not be cleared): cleared on a later run */
     public static List<String> frontendClear(Context c) {
@@ -164,7 +164,7 @@ public final class PeanutsPrefs {
 
     public static File buildGameDir(String root, String titleId) {
         if (root == null || root.isEmpty() || !validTitleId(titleId)) return null;
-        return new File(root, titleId.toUpperCase(Locale.ROOT));
+        return dev.nxnative.android.BuildFolders.dir(new File(root), titleId);   // GANUPI: <build folder>/<game's name>, found by its .title mark
     }
 
     public static List<File> buildGameDirs(Context c, String titleId) {
@@ -198,7 +198,7 @@ public final class PeanutsPrefs {
      *  The game that builds goes on either way (BuildService.waitFor) */
     public static boolean buildOnlyCharging(Context c) { return of(c).getBoolean("build_only_charging", false); }
     public static void buildOnlyCharging(Context c, boolean on) { of(c).edit().putBoolean("build_only_charging", on).apply(); }
-    public static boolean buildOvernight(Context c) { return of(c).getBoolean("build_overnight", false); }
+    public static boolean buildOvernight(Context c) { return false; }   // GANUPI: Overnight is gone (owner 2026-12-21): builds start whenever they may
     public static void buildOvernight(Context c, boolean on) { of(c).edit().putBoolean("build_overnight", on).apply(); }
 
     public static boolean setupDone(Context c) { return of(c).getBoolean("setup_done", false); }
@@ -321,7 +321,7 @@ public final class PeanutsPrefs {
     /** Home's Sort: true (default) = Ready, Build needed and Not supported yet stay apart in All, the order applies inside each; false = one list */
     public static boolean librarySortGrouped(Context c) { return of(c).getBoolean("library_sort_grouped", true); }
     public static void librarySortGrouped(Context c, boolean on) { of(c).edit().putBoolean("library_sort_grouped", on).apply(); }
-    /** Home's view (the View button, Settings › App › Look › Home view): "grid" (default), "row", "compact", "carousel" or "covers" (dev.peanuts.ui.HomeViews) */
+    /** Home's view (the View button, Settings › App › Look › Home view): "grid" (default), "row", "compact", "carousel", "covers" or "console" (dev.peanuts.ui.HomeViews) */
     public static String homeView(Context c) { return of(c).getString("home_view", "grid"); }
     public static void homeView(Context c, String key) { of(c).edit().putString("home_view", key).apply(); }
 

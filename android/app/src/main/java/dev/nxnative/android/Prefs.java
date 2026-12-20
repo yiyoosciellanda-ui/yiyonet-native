@@ -52,8 +52,10 @@ final class Prefs {
     static void rumbleDefault(Context c, boolean on) { of(c).edit().putBoolean("rumble", on).commit(); }
     static boolean rumble(Context c, String titleId) { return of(c).getBoolean(gameKey("rumble", titleId), rumble(c)); }
     static void rumble(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("rumble", titleId), on).commit(); }
-    /** Use fast cores (Native.pinThreads): the main screen's default (off: not measured yet, and it may work against the ADPF hint session of vka_perf.c), then each game's own */
-    static boolean pinThreads(Context c) { return of(c).getBoolean("pin_threads", false); }
+    /** Use fast cores (Native.pinThreads): the main screen's default, then each game's own. Until the player sets it: on for a CPU of the Snapdragon 8 Elite's
+     *  kind (CpuClusters: prime and performance cores only, the replay and the game's main thread a prime core each), off elsewhere (not measured yet, and
+     *  it may work against the ADPF hint session of vka_perf.c) */
+    static boolean pinThreads(Context c) { return of(c).getBoolean("pin_threads", false); }   // GANUPI: off by default on every CPU (owner 2026-12-20); CpuClusters.fastByDefault() says where it would help
     static void pinThreadsDefault(Context c, boolean on) { of(c).edit().putBoolean("pin_threads", on).commit(); }
     static boolean pinThreads(Context c, String titleId) { return of(c).getBoolean(gameKey("pin_threads", titleId), pinThreads(c)); }
     static void pinThreads(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("pin_threads", titleId), on).commit(); }
@@ -99,14 +101,39 @@ final class Prefs {
      * landscape sides; the fixed ones keep one side whatever the sensor says (#899: a controller with its cable on one side); Automatic asks for no orientation, so the
      * window follows the display, portrait too. A choice made before the fixed sides existed is the switch rotation_auto, read until the next choice
      */
-    static final String[] ROTATION_NAMES = {"Landscape", "Landscape (fixed)", "Reverse landscape (fixed)", "Automatic"};
+    // GANUPI: the app is always landscape (owner 2026-12-21), so Automatic is gone; a phone that chose it is Landscape again (rotation)
+    static final String[] ROTATION_NAMES = {"Landscape", "Landscape (fixed)", "Reverse landscape (fixed)"};
     static final int ROTATION_LANDSCAPE = 0, ROTATION_FIXED = 1, ROTATION_REVERSE = 2, ROTATION_AUTO = 3;
-    static int rotation(Context c) { return of(c).getInt("rotation", of(c).getBoolean("rotation_auto", false) ? ROTATION_AUTO : ROTATION_LANDSCAPE); }
+    static int rotation(Context c) { int r = of(c).getInt("rotation", ROTATION_LANDSCAPE); return r >= 0 && r < ROTATION_NAMES.length ? r : ROTATION_LANDSCAPE; }   // GANUPI
     static void rotation(Context c, int r) { of(c).edit().putInt("rotation", r).remove("rotation_auto").commit(); }
-    static boolean rotationAuto(Context c) { return rotation(c) == ROTATION_AUTO; }
+    static boolean rotationAuto(Context c) { return false; }   // GANUPI: always landscape
+    /** GANUPI: the orientation every page of the app asks for: Settings › Screen rotation's side, else either landscape side by the sensor */
+    static int landscapeOrientation(Context c) {
+        int side = rotation(c);
+        return side == ROTATION_FIXED ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                : side == ROTATION_REVERSE ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+    }
     static final String[] DISPLAY_NAMES = {"Fit (keep aspect)", "Stretch to screen"};
-    static boolean stretch(Context c, String titleId) { return of(c).getBoolean(gameKey("stretch", titleId), false); }
+    static boolean stretch(Context c, String titleId) { return of(c).getBoolean(gameKey("stretch", titleId), stretch(c)); }   // GANUPI: Settings' Display when the game has none
+    // GANUPI: Settings › Graphics › Display, every game's: Fit, Stretch ("stretch") or Fill (ASPECT_ALL = ScreenShape.CHOICE: a game whose Fill rows were run on a device)
+    static final String ASPECT_ALL = "aspect_all", SHIPPED = "shipped";
+    /** GANUPI: Settings' Display is Fill until Fit or Stretch is picked there (owner 2026-12-21: the Fill rows apply once a game is built). Fit or Stretch is
+     *  kept as SHIPPED in ASPECT_ALL, so an absent key is a phone that never chose */
+    static boolean fillAll(Context c) { return ScreenShape.CHOICE.equals(of(c).getString(ASPECT_ALL, ScreenShape.CHOICE)); }
+    /** GANUPI: the game drawn as shipped (no Fill): its own choice says so only where Settings' Display would fill it */
+    static void noFill(Context c, String titleId) { put(c, gameKey("aspect", titleId), fillAll(c) ? SHIPPED : null); }
+    static boolean stretch(Context c) { return of(c).getBoolean("stretch", false); }
+    static int displayDefault(Context c) { return fillAll(c) ? 2 : stretch(c) ? 1 : 0; }
+    static void displayDefault(Context c, int w) {
+        SharedPreferences.Editor e = of(c).edit().putBoolean("stretch", w == 1);
+        e.putString(ASPECT_ALL, w == 2 ? ScreenShape.CHOICE : SHIPPED);   // GANUPI: Fit or Stretch kept as chosen (absent is Fill: fillAll)
+        e.commit();
+    }
     static void stretch(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("stretch", titleId), on).commit(); }
+    /** GANUPI: Game settings › Display › Zoom to fill (per game): the picture fills the screen with nothing stretched, its overflow cut off (DM_VK_ZOOM=1) */
+    static boolean zoom(Context c, String titleId) { return of(c).getBoolean(gameKey("zoom", titleId), false); }
+    static void zoom(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("zoom", titleId), on).commit(); }
     /** The in-game panel's Picture size (per game): the picture's share of its fitted or stretched size, PictureFit.SIZE_MIN..100 % (DM_VK_PICTURE_SIZE; 100, the default, is not passed) */
     static int pictureSize(Context c, String titleId) { return PictureFit.size(of(c).getInt(gameKey("picture_size", titleId), PictureFit.SIZE_MAX)); }
     static void pictureSize(Context c, String titleId, int pct) { of(c).edit().putInt(gameKey("picture_size", titleId), PictureFit.size(pct)).commit(); }
@@ -115,6 +142,10 @@ final class Prefs {
     static int panelSize(Context c) { return PanelLook.of(of(c).getInt("panel_size", PanelLook.NORMAL)); }
     static void panelSize(Context c, int v) { of(c).edit().putInt("panel_size", PanelLook.of(v)).commit(); }
     /** Settings › Controller: in-game panel (PadPanel.OPEN_*): how a controller opens and closes the in-game panel, for every game; Home, or − and + held, by default */
+    /** GANUPI: Settings › Controls › Button icons in games (PsButtons): 0 Switch (the font as it is), 1 PlayStation with ○ on A (by position), 2 PlayStation with ✕ on A */
+    static final String[] BUTTON_ICON_NAMES = {"Switch: A B X Y", "PlayStation: ○ is A (as on the pad)", "PlayStation: ✕ is A"};
+    static int buttonIcons(Context c) { int v = of(c).getInt("button_icons", 0); return v >= 0 && v < BUTTON_ICON_NAMES.length ? v : 0; }
+    static void buttonIcons(Context c, int v) { of(c).edit().putInt("button_icons", v).commit(); }
     static int panelPad(Context c) { return PadPanel.open(of(c).getInt("panel_pad", PadPanel.OPEN_BOTH)); }
     static void panelPad(Context c, int v) { of(c).edit().putInt("panel_pad", PadPanel.open(v)).commit(); }
     /** The one-time hint over the game that says how the panel opens (GameActivity.panelHint), once it has been shown */
@@ -251,7 +282,7 @@ final class Prefs {
     /** The recommended frame rate cap as the launcher stores it (Recommend.cap), null for none */
     static Integer recCap(Context c, String titleId) { return Recommend.cap(rec(c, titleId, Recommend.FPS_CAP), limited(titleId)); }
     /** Game settings › Reset to defaults: every choice of the game's own back to the main screen's default (Extra environment's lines stay) */
-    static final String[] GAME_SETTINGS = {"window", "render_pct", "gfx_quality", "fps_cap", "gpu_driver", "gpu_ts", "pause_return", "ndsr_choice2", "ndsr_sharp", "drs2", "ram_saver", "decouple", "hold60", "full_vegetation", "gsr2_clarity", "dlss_sharp", "dlss_mode", "scene_res", "res_preset", "aspect", "cheats", "console_mode", "res_scale", "lsfg"};   // PEANUTS: console_mode (ScreenMode), res_scale (ResScale); lsfg: frame generation on / off (Lsfg.on)
+    static final String[] GAME_SETTINGS = {"window", "render_pct", "gfx_quality", "fps_cap", "gpu_driver", "gpu_ts", "pause_return", "ndsr_choice2", "ndsr_sharp", "drs2", "ram_saver", "decouple", "hold60", "full_vegetation", "gsr2_clarity", "dlss_sharp", "dlss_mode", "scene_res", "res_preset", "aspect", "cheats", "console_mode", "res_scale", "lsfg", "out_res", "gfx_global"};   // PEANUTS: console_mode (ScreenMode), res_scale (ResScale); lsfg: frame generation on / off (Lsfg.on)
     static void resetGame(Context c, String titleId) {
         SharedPreferences.Editor e = of(c).edit();
         for (String k : GAME_SETTINGS) e.remove(gameKey(k, titleId));
@@ -727,6 +758,14 @@ final class Prefs {
 
     /** Game settings › Aspect ratio, for a game whose profile has a variant labelled w:h (Profile.aspectVariant; a native 4:3 mod): the label chosen ("4:3"), null = as
      *  shipped (16:9). GameActivity passes DM_PATCH_VARIANT=<variant> and DM_VK_PICTURE_ASPECT=<label>; the pack holds both versions (pack_android.py rewrite_variants) */
-    static String aspect(Context c, String titleId) { return of(c).getString(gameKey("aspect", titleId), null); }
+    static String aspect(Context c, String titleId) {
+        String own = of(c).getString(gameKey("aspect", titleId), null);
+        if (SHIPPED.equals(own)) return null;   // GANUPI: Fit or Stretch picked for this game while Settings' Display is Fill
+        if (own != null) return own;
+        // GANUPI: Settings' Fill, for every game that can fill (owner 2026-12-21: "fill aktif otomatis jika suport, jika tidak maka fit"), tested on a
+        // device or not; GameActivity checks the pack's own build and keeps a game whose rows are for another build as shipped (Fit)
+        Profile p = Profile.of(titleId);
+        return p != null && p.fillable(null) && fillAll(c) ? ScreenShape.CHOICE : null;
+    }
     static void aspect(Context c, String titleId, String label) { put(c, gameKey("aspect", titleId), label); }
 }

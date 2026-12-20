@@ -58,6 +58,16 @@ int main(void) {
  memset(image,0,sizeof image);put(0x300,1600);put(0x304,900);put(0x100,0x941361bb);
  assert(asp_plan_apply(&p,image,sizeof image,asp_shape("8:7"))==3 && get(0x300)==1282 && get(0x304)==1122);
  assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,nop,m0x100,08f080d2",bid,&p)==-1);           // only a BL becomes a NOP
+ // GANUPI: a drawzoom_ row writes nothing and names its shader pair for the host; it names no site
+ { const char *z="a6ce40dc3aedb1becacd2f1ff4515307,width_u32,m0x300,80070000;a6ce40dc3aedb1becacd2f1ff4515307,drawzoom_4bb56486c64d8eb6,m0x0,633debb2";
+   assert(asp_plan_parse(z,bid,&p)==2);
+   seed();assert(asp_plan_apply(&p,image,sizeof image,asp_shape("16:10"))==1 && get(0x0)==0 && get(0x300)==1728);
+   uint64_t zp[4];uint32_t zv[4];
+   assert(asp_draw_zooms(z,zp,zv,4)==1 && zp[0]==0x4bb56486c64d8eb6ull && zv[0]==0x633debb2u);
+   assert(asp_draw_zooms("a6ce40dc3aedb1becacd2f1ff4515307,width_u32,m0x300,80070000",zp,zv,4)==0 && asp_draw_zooms(NULL,zp,zv,4)==0);
+   assert(asp_draw_zoom_k(asp_shape("16:10"))>1.111 && asp_draw_zoom_k(asp_shape("16:10"))<1.112 && asp_draw_zoom_k(asp_shape("21:9"))>1.312 && asp_draw_zoom_k(asp_shape("21:9"))<1.313);
+   assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,drawzoom_4bb56486c64d8eb6,m0x100,633debb2",bid,&p)==-1);   // no site
+   assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,drawzoom_4bb56486,m0x0,633debb2",bid,&p)==-1); }          // a whole key
  assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,nop,m0x101,bb611394",bid,&p)==-1);           // code is word aligned
  // Breath of the Wild 1.6.0's sites: fdiv s0,s0,s1 and ldr s0,[x0,#0xb0] become fmov s0,#imm8. 4:3 gives the word of the community's 4:3 patch (1.3125)
  const char *b="a6ce40dc3aedb1becacd2f1ff4515307,ratio_fmov,m0x100,0018211e;a6ce40dc3aedb1becacd2f1ff4515307,ratio_fmov,m0x104,00b040bd";
@@ -76,6 +86,38 @@ int main(void) {
  { float f=21.0f/9.0f;uint32_t b;memcpy(&b,&f,4);assert(get(0x100)==(0x52800008u|((b&0xffff)<<5)) && get(0x104)==(0x72a00008u|((b>>16)<<5))); }
  assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,ratio_movz,m0x100,08f080d2",bid,&p)==-1);    // a MOVZ of another number
  assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,ratio_movk,m0x104,28c79152",bid,&p)==-1);    // the halves are not interchangeable
+ // GANUPI: a width made by ORR (Mario Tennis Aces 3.1.0's docked orr w8,wzr,#0x780) becomes MOVZ w8,#width, the register kept
+ assert(asp_orr_value(0x32190fe8u)==1920);
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,width_orr,m0x100,e80f1932",bid,&p)==1);
+ memset(image,0,sizeof image);put(0x100,0x32190fe8);
+ assert(asp_plan_apply(&p,image,sizeof image,asp_shape("3040:1904"))==1 && get(0x100)==(0x52800008u|(1724u<<5)));
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,width_orr,m0x100,08f080d2",bid,&p)==-1);    // a MOVZ is width_movz's
+ // GANUPI: code_<word>: the expected instruction becomes the row's word (8 hex as in the file), checked like every other row
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,code_1f2003d5,m0x100,e80f1932",bid,&p)==1);
+ memset(image,0,sizeof image);put(0x100,0x32190fe8);
+ assert(asp_plan_apply(&p,image,sizeof image,asp_shape("3040:1904"))==1 && get(0x100)==0xd503201fu);
+ memset(image,0,sizeof image);put(0x100,0x32190fe9);
+ assert(asp_plan_apply(&p,image,sizeof image,asp_shape("3040:1904"))==-2 && get(0x100)==0x32190fe9u);   // another word there: nothing written
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,code_1f2003d,m0x100,e80f1932",bid,&p)==-1);    // seven hex
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,code_1f2003d5,m0x102,e80f1932",bid,&p)==-1);   // not word-aligned
+ // GANUPI: hscale_ / wscale_<f32>: Mario Kart 8 Deluxe 4.0.1's 2D camera rect, -360 in one MOVZ and -305 in a MOVZ and a MOVK
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,hscale_c3b40000,m0x100,8a76b852;"
+  "a6ce40dc3aedb1becacd2f1ff4515307,hscale_c3988000,m0x104,0a73b852;a6ce40dc3aedb1becacd2f1ff4515307,hscale_c3988000,m0x108,0a009072;"
+  "a6ce40dc3aedb1becacd2f1ff4515307,wscale_c4200000,m0x10c,0a84b852",bid,&p)==4);
+ memset(image,0,sizeof image);put(0x100,0x52b8768a);put(0x104,0x52b8730a);put(0x108,0x7290000a);put(0x10c,0x52b8840a);
+ assert(asp_plan_apply(&p,image,sizeof image,asp_shape("3040:1904"))==4);
+ assert(get(0x100)==0x52b8790au && get(0x104)==0x52b8752au && get(0x108)==0x7299a32au && get(0x10c)==0x52b8840au);   // -400, -339.6; a width on a taller screen kept
+ memset(image,0,sizeof image);put(0x100,0x52b8768a);put(0x104,0x52b8730a);put(0x108,0x7290000a);put(0x10c,0x52b8840a);
+ assert(asp_plan_apply(&p,image,sizeof image,asp_shape("21:9"))==4);
+ assert(get(0x100)==0x52b8768au && get(0x108)==0x7290000au && get(0x10c)==0x52b88a4au);   // heights kept on a wider screen, -640 -> -840
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,hscale_c3b50000,m0x100,8a76b852",bid,&p)==-1);   // the word holds another float's half
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,hscale_c3b4000,m0x100,8a76b852",bid,&p)==-1);    // seven hex
+ // GANUPI: width_f32: Animal Crossing 3.0.3's float render widths (1920.0, 3840.0) follow the shape; a tablet's 3040:1904 makes them 1724 and 3448
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,width_f32,m0x300,0000f044;a6ce40dc3aedb1becacd2f1ff4515307,width_f32,m0x304,00007045",bid,&p)==2);
+ { float a=1920.0f,b=3840.0f; memset(image,0,sizeof image); memcpy(image+0x300,&a,4); memcpy(image+0x304,&b,4);
+   assert(asp_plan_apply(&p,image,sizeof image,asp_shape("3040:1904"))==2); memcpy(&a,image+0x300,4); memcpy(&b,image+0x304,4); assert(a==1724.0f && b==3448.0f); }
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,width_f32,m0x300,0000803f",bid,&p)==-1);    // 1.0 is not a width
+ assert(asp_plan_parse("a6ce40dc3aedb1becacd2f1ff4515307,width_f32,m0x300,0010f044",bid,&p)==-1);    // 1920.5 is not a whole width
  return 0;
 }'''
         with tempfile.TemporaryDirectory() as d:
@@ -93,7 +135,7 @@ int main(void) {
             text=tsv.read_text(encoding='utf-8')
             for r in rows:
                 self.assertEqual(len(r),5,f'{tsv}: {r}')
-                self.assertRegex(r[1],r'^[0-9a-f]{32}$');self.assertIn(r[2],('ratio_f32','width_movz','width_u32','area_width_u32','area_height_u32','nop','ratio_fmov','ratio_movz','ratio_movk'))
+                self.assertRegex(r[1],r'^[0-9a-f]{32}$');self.assertTrue(r[2] in ('ratio_f32','width_movz','width_u32','width_f32','area_width_u32','area_height_u32','nop','ratio_fmov','ratio_movz','ratio_movk','width_orr') or __import__('re').fullmatch(r'(code|hscale|wscale)_[0-9a-f]{8}|drawzoom_[0-9a-f]{16}',r[2]),r[2])
                 self.assertRegex(r[3],r'^m0x[0-9a-f]+$');self.assertRegex(r[4],r'^[0-9a-f]{8}$')
                 self.assertIn(f'main={r[1]}',text,f'{tsv}: {r[1]} is not one of the profile\'s main builds')
         self.assertGreater(seen,0)

@@ -29,6 +29,7 @@ static void fbl_pass_begin(void);   // PEANUTS: feedback loops (below, beside DY
 #include "vka_imgstore.h"   // PEANUTS(upstream-candidate): image-store-only pass storeOp check
 #include "vka_spvpatch.h"   // PEANUTS: VKA_VIN_CVT (vin_build)
 #include "../../host/dm_mod.h"   // the vertex hook and the viewport request a mod library may set (vka_vertex_hook, vka_vp_adjust)
+#include "../../host/aspect_plan.h"   // GANUPI: the profile's drawzoom_ rows (asp_draw_zooms)
 #include <math.h>
 #include <stdio.h>
 #include <stddef.h>
@@ -440,11 +441,15 @@ static int g_zdir, g_zlog_pass; static uint32_t g_zlog_n, g_zpart_d;
 // draw in it (`rt log draw`: shaders, primitive, counts, indirect, raster / depth / stencil state, colour masks, blend, alpha test, viewport, scissor); draws a render
 // condition skips into targets of that size (`rt log draw … skipped by a render condition`, vka_exec.c) and draws that end early (empty scissor, both faces culled). To
 // see why a small pass (Ocarina of Time's 213x120 light-volume tiles) leaves its target as cleared. DM_VK_RT_LOG_LINES (live, default 400): lines in a run, only logged ones count
-static uint32_t g_rtl_gen = UINT32_MAX, g_rtl_w, g_rtl_h, g_rtl_d; static int g_rtl_pass; static _Atomic int g_rtl_lines;
+// GANUPI: DM_VK_RT_LOG takes up to 8 sizes, <w>x<h>[;<w>x<h>…] (a table rendered once at a level's load, whose size is not known, among them)
+static uint32_t g_rtl_gen = UINT32_MAX, g_rtl_w, g_rtl_h, g_rtl_d, g_rtl_ws[8], g_rtl_hs[8]; static int g_rtl_pass, g_rtl_n; static _Atomic int g_rtl_lines;
 static int rtl_size(uint32_t w, uint32_t h) {
     uint32_t g = atomic_load_explicit(&vka_env_gen, memory_order_relaxed);
-    if (g != g_rtl_gen) { g_rtl_gen = g; g_rtl_w = g_rtl_h = 0; char b[64]; unsigned a, c; if (vka_env_str("DM_VK_RT_LOG", b, sizeof b) && sscanf(b, "%ux%u", &a, &c) == 2) { g_rtl_w = a; g_rtl_h = c; } }
-    return g_rtl_w && w == g_rtl_w && h == g_rtl_h;
+    if (g != g_rtl_gen) { g_rtl_gen = g; g_rtl_w = g_rtl_h = 0; g_rtl_n = 0; char b[160]; unsigned a, c; int k;
+        if (vka_env_str("DM_VK_RT_LOG", b, sizeof b)) for (const char *q = b; g_rtl_n < 8 && sscanf(q, "%ux%u%n", &a, &c, &k) == 2; q += k + (q[k] == ';')) { g_rtl_ws[g_rtl_n] = a; g_rtl_hs[g_rtl_n++] = c; }
+        if (g_rtl_n) { g_rtl_w = g_rtl_ws[0]; g_rtl_h = g_rtl_hs[0]; } }
+    for (int i = 0; i < g_rtl_n; i++) if (w == g_rtl_ws[i] && h == g_rtl_hs[i]) return 1;
+    return 0;
 }
 static int rtl_room(void) { int lim = VKA_ENV("DM_VK_RT_LOG_LINES", 400), n = atomic_load(&g_rtl_lines); while (n < lim) if (atomic_compare_exchange_weak(&g_rtl_lines, &n, n + 1)) return 1; return 0; }
 static uint64_t key_of(const prog_t *p, int st) { vka_progsh ps; return p && vka_prog_shaders(p, &ps) && ps.sh[st] ? ps.sh[st]->key : 0; }   // DM_VK_RT_LOG
@@ -3682,6 +3687,20 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
     if (vka_vertex_hook && !mesh && sh[0] && d->nattr > 0 && !(di && di->ind) && !(dw && dw->ind))
         vka_vertex_hook(sh[0]->key, d->vbuf[0].address, d->stream[0].stride, di ? di->ibuf : 0, di ? (int)di->itype : -1, di ? di->base_vertex : 0, dw ? (int32_t)dw->first : 0,
                         dw ? (int32_t)dw->count : (int32_t)di->count, DY.vp.width, DY.vp.height < 0 ? -DY.vp.height : DY.vp.height);
+    // GANUPI: the profile's drawzoom_ rows (aspect_plan.h), with Fill (DM_VK_PICTURE_ASPECT): that pixel and vertex shader pair is drawn with the viewport zoomed about its centre
+    // by the shape's extra height or width (Mario Kart 8 Deluxe's white flash into the title, a particle sized for 16:9 under the 2D effect camera, left a strip at each edge)
+    { static _Atomic int zs; static int zn; static uint64_t zp[8]; static uint32_t zv[8]; static float zk;
+      if (atomic_load_explicit(&zs, memory_order_acquire) != 2) {
+          int z0 = 0;
+          if (atomic_compare_exchange_strong(&zs, &z0, 1)) {
+              double shp = asp_shape(getenv("DM_VK_PICTURE_ASPECT"));
+              zn = shp > 0 ? asp_draw_zooms(getenv("DM_ASPECT_PLAN"), zp, zv, 8) : 0; zk = (float)asp_draw_zoom_k(shp);
+              if (zn) VLOG("aspect plan: %d drawzoom row%s, zoom %.4f", zn, zn == 1 ? "" : "s", zk);
+              atomic_store_explicit(&zs, 2, memory_order_release);
+          }
+      }
+      if (atomic_load_explicit(&zs, memory_order_acquire) == 2 && zn && !mesh && sh[0] && sh[1])
+          for (int i = 0; i < zn; i++) if (sh[1]->key == zp[i] && (uint32_t)sh[0]->key == zv[i]) { vka_vp_adjust = (dm_mod_vp_adjust_t){1, 0.5f, 0.5f, zk, zk}; break; } }
     if (vka_vp_adjust.on) {   // the hook's viewport for this draw; the next draw sets its own (DY.vp holds what the GPU has)
         VkViewport v2 = DY.vp; float w = v2.width, h = v2.height;
         float left = w < 0 ? v2.x + w : v2.x, top = h < 0 ? v2.y + h : v2.y, cx = left + vka_vp_adjust.fx * fabsf(w), cy = top + vka_vp_adjust.fy * fabsf(h);
