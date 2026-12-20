@@ -1,7 +1,7 @@
-// CopyCommands copies a recording record by record (hle_nvn.c cmd_copy_list), and the game may record over the source's memory as soon as the copy is made, as NVN
+// CopyCommands copies a recording record by record (nvn_cmdmem.c cmd_copy_list), and the game may record over the source's memory as soon as the copy is made, as NVN
 // allows. Records that carry their own copy of an object point at it inside the record: BindProgram's program (nvn_progsnap.h), the textures of SetRenderTargets, the
-// texture copies and clears and DLSS (hle_nvn.c tex_snap). A byte-for-byte copy kept pointing into the source, and the replay, up to a frame behind, read whatever the
-// game had recorded there since ("a draw names program memory that holds no program", GitHub issue #3304). This test lays records out as hle_nvn.c does, copies them
+// texture copies and clears and DLSS (nvn_record.c tex_snap). A byte-for-byte copy kept pointing into the source, and the replay, up to a frame behind, read whatever the
+// game had recorded there since ("a draw names program memory that holds no program", GitHub issue #3304). This test lays records out as nvn_record.c does, copies them
 // as cmd_copy_list does (nvn_capture.c cap_rec_moved), fills the source as the game's next recording would, and checks what the replay reads from the copies
 #include <stdio.h>
 #include "../../gfx/nvn/nvn_capture.c"
@@ -9,13 +9,13 @@
 
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
-#define SNAP_OFF(T) ((sizeof(T) + 7) & ~(size_t)7)   // hle_nvn.c: a record's copies start after its fields
+#define SNAP_OFF(T) ((sizeof(T) + 7) & ~(size_t)7)   // nvn_record.c: a record's copies start after its fields
 #define TEX_MAGIC MAGIC('T', 'E', 'X', 0)
 
-static uint8_t *put_rec(uint8_t *p, uint32_t op, size_t payload) {   // hle_nvn.c rec(): header, then the payload, zeroed
+static uint8_t *put_rec(uint8_t *p, uint32_t op, size_t payload) {   // nvn_record.c rec(): header, then the payload, zeroed
     uint32_t sz = (uint32_t)((8 + payload + 7) & ~(size_t)7); op_hdr h = {op, sz}; memcpy(p, &h, sizeof h); memset(p + 8, 0, sz - 8); return p + 8;
 }
-static const tex_t *snap_tex(void *rec, size_t off, int k, const tex_t *t) {   // hle_nvn.c tex_snap: a valid texture is copied into the record, an invalid one kept by address
+static const tex_t *snap_tex(void *rec, size_t off, int k, const tex_t *t) {   // nvn_record.c tex_snap: a valid texture is copied into the record, an invalid one kept by address
     if (!t) return NULL;
     tex_t *s = (tex_t *)((uint8_t *)rec + off) + k; memcpy(s, t, sizeof *s);
     return s->magic == TEX_MAGIC ? s : t;
