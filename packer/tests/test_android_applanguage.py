@@ -31,7 +31,7 @@ class Policy(unittest.TestCase):
         result = subprocess.run(["java", "-cp", self.out, "dev.peanuts.ui.AppLanguagePolicyJvmTest", *tags],
                                 text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "ok 40")
+        self.assertEqual(result.stdout.strip(), "ok 45")
 
 
 class Source(unittest.TestCase):
@@ -81,7 +81,8 @@ class Source(unittest.TestCase):
 
 class Resources(unittest.TestCase):
     RES = REPO / "app/src/main/res"
-    TRANSLATIONS = ("values-b+zh+Hans", "values-b+zh+Hant", "values-ja")
+    TRANSLATIONS = ("values-b+zh+Hans", "values-b+zh+Hant", "values-ja",
+                    "values-ko", "values-es", "values-fr", "values-de", "values-b+pt+BR")
 
     def entries(self, folder, file="look.xml"):
         root = ET.parse(self.RES / folder / file).getroot()
@@ -145,7 +146,8 @@ class Resources(unittest.TestCase):
 
     def test_resource_keys_arrays_and_format_arguments(self):
         english = self.entries("values")
-        self.assertEqual(english, self.entries("values-b+zh+Hans"))
+        for folder in self.TRANSLATIONS:
+            self.assertEqual(english, self.entries(folder), folder)
         self.assertEqual(len(english["look_home_options"][1]), 5)
         for key, (kind, values) in english.items():
             if kind == "string-array" and key.startswith("look_theme_"):
@@ -167,7 +169,8 @@ class Resources(unittest.TestCase):
 
     def test_app_choices_have_both_values_help_and_accessible_text(self):
         english = self.entries("values", "settings.xml")
-        self.assertEqual(english, self.entries("values-b+zh+Hans", "settings.xml"))
+        for folder in self.TRANSLATIONS:
+            self.assertEqual(english, self.entries(folder, "settings.xml"), folder)
         self.assertEqual(english["setting_choice_description"], ("string", [["%1$s", "%2$s"]]))
         for choice, states in {
                 "haptics": ("system", "off"), "motion": ("system", "reduced"),
@@ -221,21 +224,27 @@ class Resources(unittest.TestCase):
             self.assertRegex(labels[key], "[一-鿿]", key)
 
     def test_existing_strings_and_ingame_strings(self):
-        self.assertEqual(self.entries("values", "strings.xml"), self.entries("values-b+zh+Hans", "strings.xml"))
+        for folder in self.TRANSLATIONS:
+            self.assertEqual(self.entries("values", "strings.xml"), self.entries(folder, "strings.xml"), folder)
         def keys(folder):
             return {x.get("name") for x in ET.parse(self.RES / folder / "peanuts_ingame.xml").findall("string")}
-        self.assertEqual(keys("values"), keys("values-b+zh+Hans"))
+        for folder in self.TRANSLATIONS:
+            self.assertEqual(keys("values"), keys(folder), folder)
 
     def test_advertised_app_locales(self):
         android = "{http://schemas.android.com/apk/res/android}"
         app = ET.parse(self.RES.parent / "AndroidManifest.xml").find("application")
         ref = app.attrib[android + "localeConfig"].removeprefix("@")
         config = ET.parse(self.RES / (ref + ".xml"))
-        self.assertEqual([x.attrib[android + "name"] for x in config.findall("locale")], ["en", "zh-Hans", "zh-Hant", "ja"])
+        self.assertEqual([x.attrib[android + "name"] for x in config.findall("locale")],
+                         ["en", "zh-Hans", "zh-Hant", "ja", "ko", "es", "fr", "de", "pt-BR"])
 
     def test_language_autonyms_are_stable(self):
         for folder, name in [("values", "English"), ("values-b+zh+Hans", "简体中文"),
-                             ("values-b+zh+Hant", "繁體中文"), ("values-ja", "日本語")]:
+                             ("values-b+zh+Hant", "繁體中文"), ("values-ja", "日本語"),
+                             ("values-ko", "한국어"), ("values-es", "Español"),
+                             ("values-fr", "Français"), ("values-de", "Deutsch"),
+                             ("values-b+pt+BR", "Português (Brasil)")]:
             root = ET.parse(self.RES / folder / "look.xml")
             self.assertEqual(root.find("string[@name='ui_language_name']").text, name)
         catalog = (UI / "AppLanguageCatalog.java").read_text(encoding="utf-8")

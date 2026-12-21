@@ -5,8 +5,8 @@ language setting. This guide explains how to register a language and migrate lau
 
 ## Current behavior
 
-The launcher offers **System default**, **English**, **简体中文**, **繁體中文** and **日本語**.
-The three translations cover the same resource keys as the English defaults. These include first run,
+The launcher offers **System default**, **English**, **简体中文**, **繁體中文**, **日本語**, **한국어**,
+**Español**, **Français**, **Deutsch** and **Português (Brasil)**. The translations cover the same resource keys as the English defaults. These include first run,
 Home, library, game details, settings, dialogs, the quick menu, the screen companion, users, themes,
 controllers, drivers, builds, updates, help and diagnostics. Game names, file paths, device and driver
 names and player-provided text retain their original values.
@@ -44,8 +44,8 @@ display separately from the empty launcher.
 | Phase | Scope | Evidence to move on |
 |---|---|---|
 | 1. Language selection and resources | The picker and policy use the Android locale list. The global frame rate cap uses resource IDs. | [Device and emulator results](../../project/status-log.md) cover upgrades, cold starts, a renamed English label and focus across a language change. |
-| 2. Complete the existing screens | English and Simplified Chinese resources cover launcher screens, dialogs and game controls. Player data, system prompts and technical identifiers remain unchanged. | The launcher probes cover switching, search, focus and relaunch. Check the quick menu during play, populated game pages and screen placement on a physical dual-screen companion. |
-| 3. Add languages | The app includes Traditional Chinese (`zh-Hant`) and Japanese (`ja`). Further candidates are Korean (`ko`), Spanish (`es`), French (`fr`), German (`de`) and Brazilian Portuguese (`pt-BR`). | Verify script matching, cross-language search, cold starts, unchanged game arguments and layout on both displays. |
+| 2. Complete the existing screens | English, Simplified Chinese, Traditional Chinese and Japanese resources cover launcher screens, dialogs and game controls. Player data, system prompts and technical identifiers remain unchanged. | The launcher probes cover switching, search, focus and relaunch. Check the quick menu during play, populated game pages and screen placement on a physical dual-screen companion. |
+| 3. Add languages | The app includes Korean (`ko`), Spanish (`es`), French (`fr`), German (`de`) and Brazilian Portuguese (`pt-BR`). | Verify script matching, cross-language search, cold starts, unchanged game arguments and layout on both displays. |
 | 4. Maintain coverage | Automate the checks below and report gaps per language and module. | A missing string, a malformed placeholder and a new hardcoded label each produce an actionable finding in a test fixture. |
 
 ### Keep language choices stable
@@ -107,6 +107,11 @@ The picker displays each language in its own script. Use the existing resource d
 | `values-b+zh+Hans/` | `zh-Hans` | **应用语言** |
 | `values-b+zh+Hant/` | `zh-Hant` | **應用程式語言** |
 | `values-ja/` | `ja` | **アプリの言語** |
+| `values-ko/` | `ko` | **한국어** |
+| `values-es/` | `es` | **Español** |
+| `values-fr/` | `fr` | **Français** |
+| `values-de/` | `de` | **Deutsch** |
+| `values-b+pt+BR/` | `pt-BR` | **Português (Brasil)** |
 
 1. Create a resource directory using the Android locale qualifier. Mirror the translatable strings,
    arrays and plurals in the default resources, including the
