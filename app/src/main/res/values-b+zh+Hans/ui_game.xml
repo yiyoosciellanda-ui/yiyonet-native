@@ -388,4 +388,16 @@
     <string name="game_cheats_file_value">文件中的值为 %1$s</string>
     <string name="game_cheats_number">%1$s，数值 %2$s</string>
     <string name="game_cheats_file_number">%1$s，数值 %2$s，文件中的值为 %3$s</string>
+    <string name="game_frame_generation_short">帧生成</string>
+    <string name="game_frame_generation_for">帧生成 · %1$s</string>
+    <string name="game_frame_generation_options">帧生成选项</string>
+    <string name="game_frame_generation_options_help">设置目标帧率、每帧游戏画面要生成的帧数，以及 LSFG 的运动估算尺寸。也可在此选择 Lossless.dll。</string>
+    <string name="game_controller_layout">控制器布局</string>
+    <string name="game_controller_layout_for">控制器布局 · %1$s</string>
+    <string name="game_zero_fg_builtin">ZeroFG（内置）</string>
+    <string name="game_lsfg_needs_file_choice">LSFG（需要你自己的 Lossless.dll）</string>
+    <string name="game_lsfg_needs_lossless">LSFG · 需要你自己的 Lossless.dll</string>
+    <string name="game_frame_gen_value">%1$s · %2$s</string>
+    <string name="game_frame_gen_kept_for_this_game">此游戏保留自己的帧生成器选择。其他游戏使用全局选择。</string>
+    <string name="game_no_fg">帧生成未运行</string>
 </resources>

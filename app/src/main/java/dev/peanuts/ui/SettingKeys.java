@@ -3,6 +3,7 @@ package dev.peanuts.ui;
 /** Stable settings keys and the English names accepted by existing commands. */
 public final class SettingKeys {
     public static final String FRAME_RATE_CAP = "graphics.frame_rate_cap";
+    public static final String FRAME_GEN_OPTIONS = "graphics.frame_gen_options";
     static final String HAPTICS = "app.haptics";
     static final String MOTION = "app.motion";
     static final String SOUNDS = "app.sounds";
@@ -43,6 +44,7 @@ public final class SettingKeys {
             {"graphics.dynamic_resolution", "Dynamic resolution"},
             {FRAME_RATE_CAP, "Frame rate cap"},
             {"graphics.frame_generation", "Frame generation"},
+            {FRAME_GEN_OPTIONS, "Frame generation options"},
             {"graphics.use_fast_cores", "Use fast cores"},
             {"graphics.overlay", "Overlay"},
             {"controls.controllers", "Controllers"},

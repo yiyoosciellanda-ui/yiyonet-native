@@ -1212,6 +1212,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (cheatNote != null) Native.note(cheatNote);
             // PEANUTS: -PnxGenericHost=true loads libnxhost.so (one for every title), not libnxhost_<id>.so
             Native.note("nxnative " + BuildConfig.VERSION_NAME + " (" + BuildConfig.NX_COMMIT + "), host " + (BuildConfig.NX_GENERIC_HOST ? "libnxhost.so" : "libnxhost_" + id + ".so") + "; " + name + " " + id + " version " + pack.version);
+            Native.note(dev.peanuts.build.PnkNative.logLine());   // the Rust library's version, or [RED] when the APK lacks it
             Native.note("device " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + "), " + Build.SUPPORTED_ABIS[0]
                     + "; game " + game + "; pack " + packDir);
             if (envProblem != null) Native.note("[RED] env.txt: " + envProblem);
@@ -1633,7 +1634,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             tailSeen = n;
             // PEANUTS end
             if (text.contains("[nvn] frame ") || text.contains("[longframe]") || text.contains("window frame rate") || text.contains("[vk] fps: ")) drawing = true;   // the host logs these once frames are presented   // PEANUTS: [vk] fps: counted at each present (vka_fps.c), also a guest Vulkan game's
-            if (LogDigest.runFailed(text, from > 0)) failed = true;   // PEANUTS(upstream-candidate): not a game's own "[game] … FATAL" line (LogDigest.runFailed)
+            if (LogDigest.runFailed(text, from > 0)) failed = true;   // This isn't a game's own "[game] … FATAL" line (LogDigest.runFailed).
             overlay.setVisibility(!drawing || failed || TouchControls.showLog(this) ? View.VISIBLE : View.GONE);
             dev.peanuts.ui.StartCover.tail(this, overlay, drawing, failed, TouchControls.showLog(this));   // PEANUTS: the start screen goes at the first frame, a failure shows its card
             String[] lines = text.split("\n");
@@ -1773,10 +1774,13 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
                 if (Prefs.limited(titleId())) return v == FrameRateCaps.GAME_OWNED ? 0 : v <= 0 ? 60 : v;
                 return Math.max(v, 0);
             }
-            @Override public boolean heldForHeat() { return GameActivity.heldForHeat(); }   // PEANUTS
-            @Override public String frameGen() {   // PEANUTS: the stats page's frame generation pill and pop-up, the in-game panel's settings (Lsfg)
-                if (!BuildConfig.NX_LSFG || !Lsfg.privateCopy(act).isFile()) return null;
-                return !Lsfg.on(act, titleId()) ? ui(GameActivity.this, R.string.screens_fg_off) : Lsfg.target(act) > 0 ? ui(GameActivity.this, R.string.screens_fg, Lsfg.target(act)) : ui(GameActivity.this, R.string.screens_fg_2, Lsfg.multiplier(act));
+            @Override public boolean heldForHeat() { return GameActivity.heldForHeat(); }
+            @Override public String frameGen() {   // the stats page's frame generation pill and pop-up, the in-game panel's settings (Lsfg)
+                if (!BuildConfig.NX_LSFG) return null;
+                if (!BuildConfig.NX_ZEROFG && !Lsfg.privateCopy(act).isFile()) return null;
+                boolean on = Lsfg.on(act, titleId());
+                return dev.peanuts.ui.AppText.display(GameActivity.this,
+                        FrameGenChoice.pill(on, on ? Native.frameGenBackend() : null, Lsfg.target(act), Lsfg.multiplier(act)));
             }
             @Override public float frameGenShown() { float[] r = new float[6]; return Native.fps(r) && r[3] == 1 ? r[1] : Float.NaN; }
             @Override public Runnable frameGenRows(LinearLayout box) {
@@ -2059,7 +2063,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         Native.deviceRemoved(id); deviceAxes.remove(id);
         if (padMotion != null) padMotion.detach(id);
         if (order != null) order.removed(id);
-        if (pads.remove(id)) {   // PEANUTS(upstream-candidate): reroute rumble when a gamepad disconnects
+        if (pads.remove(id)) {   // Reroute rumble when a gamepad disconnects.
             if (pads.isEmpty()) controls.setGamepad(false);   // the last one gone: Auto shows the on-screen controls again
             if (rumble != null) rumble.reroute(pads);
         }

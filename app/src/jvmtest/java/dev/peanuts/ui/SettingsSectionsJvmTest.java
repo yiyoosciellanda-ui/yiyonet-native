@@ -54,6 +54,9 @@ public final class SettingsSectionsJvmTest {
         eq("graphics/Speed", SettingsSections.place(SettingKeys.FRAME_RATE_CAP, "Performance and picture"));
         eq("graphics/Speed", SettingsSections.find(SettingKeys.FRAME_RATE_CAP));
         eq("graphics/Speed", SettingsSections.find("Frame rate cap"));
+        eq("graphics.frame_gen_options", SettingKeys.id("Frame generation options"));
+        eq("Frame generation options", SettingKeys.alias("graphics.frame_gen_options"));
+        eq("graphics/Speed", SettingsSections.find("graphics.frame_gen_options"));
         eq("graphics/Picture", SettingsSections.place("Upscaler", "Performance and picture"));
         eq("graphics/Speed", SettingsSections.place("Overlay", "Display"));
         eq("screens/Second screen", SettingsSections.place("Swap screens", "Library"));

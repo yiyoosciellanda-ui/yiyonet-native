@@ -24,9 +24,9 @@ GAME = APP / 'main/java/dev/peanuts/app/GameActivity.java'
 SWITCHES = REPO / 'peanuts-docs/reference/env_switches.tsv'
 
 HOOK_A = ('user.addAll(guard(dev.peanuts.play.PlayMode.lines(this, id, LinkPlay.env(this, id)), "Link Play", false));   '
-          '// Game settings › Link Play (before the typed lines, which win)   // PEANUTS: ')
-HOOK_0 = 'if (dev.peanuts.play.PlayMode.hold(this, id, overlay, this::start)) return;   // PEANUTS: '
-HOOK_B = 'dev.peanuts.play.PlayMode.complete(this, env, user);   // PEANUTS: '
+          '// Game settings › Link Play (before the typed lines, which win)')
+HOOK_0 = 'if (dev.peanuts.play.PlayMode.hold(this, id, overlay, this::start)) return;'
+HOOK_B = 'dev.peanuts.play.PlayMode.complete(this, env, user);   // '
 PLAY = APP / 'main/java/dev/peanuts/play/PlayMode.java'
 
 HARNESS = '''package dev.peanuts.local;
@@ -95,7 +95,7 @@ class Wiring(unittest.TestCase):
         self.assertLess(g.index(HOOK_0), g.index('PlayMode.lines('), 'the armed start is taken before its lines')
         self.assertNotIn('user.addAll(guard(LinkPlay.env(this, id), "Link Play", false));', g)
         self.assertLess(g.index('PlayMode.lines('), g.index('List<String> extra = guard(envLines(Prefs.gameEnv(this, id))'), 'before the typed lines')
-        self.assertIn(HOOK_B + "a Local start's mods value from what it runs, its Wi-Fi lock and room beacon; online play's lines when the start goes online (PlayMode)\n            env.addAll(user);", g)
+        self.assertRegex(g, re.escape(HOOK_B) + r"[^\n]*\n\s*env\.addAll\(user\);", "LocalStart completes its launch lines before GameActivity applies them")
         p = PLAY.read_text(encoding='utf-8')   # PlayMode hands each hook to LocalStart first, so a Local start's lines are what they were
         self.assertIn('        if (LocalStart.hold(a, titleId, note, again)) return true;', p)
         self.assertIn('        return LocalStart.lines(a, titleId, linkPlay);', p)

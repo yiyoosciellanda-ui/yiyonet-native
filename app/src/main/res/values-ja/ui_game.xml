@@ -388,4 +388,16 @@
     <string name="game_cheats_file_value">ファイル内の値：%1$s</string>
     <string name="game_cheats_number">%1$s、値 %2$s</string>
     <string name="game_cheats_file_number">%1$s、値 %2$s、ファイル内の値 %3$s</string>
+    <string name="game_frame_generation_short">フレーム生成</string>
+    <string name="game_frame_generation_for">フレーム生成 · %1$s</string>
+    <string name="game_frame_generation_options">フレーム生成のオプション</string>
+    <string name="game_frame_generation_options_help">目標フレームレート、ゲームの1フレームごとに追加するフレーム数、LSFGの動き推定サイズを設定します。Lossless.dllもここで選択できます。</string>
+    <string name="game_controller_layout">コントローラーレイアウト</string>
+    <string name="game_controller_layout_for">コントローラーレイアウト · %1$s</string>
+    <string name="game_zero_fg_builtin">ZeroFG（内蔵）</string>
+    <string name="game_lsfg_needs_file_choice">LSFG（Lossless.dll が必要）</string>
+    <string name="game_lsfg_needs_lossless">LSFG · Lossless.dll が必要</string>
+    <string name="game_frame_gen_value">%1$s · %2$s</string>
+    <string name="game_frame_gen_kept_for_this_game">このゲームでは生成器を個別に保持します。他のゲームには全体設定を使います。</string>
+    <string name="game_no_fg">フレーム生成は停止中</string>
 </resources>

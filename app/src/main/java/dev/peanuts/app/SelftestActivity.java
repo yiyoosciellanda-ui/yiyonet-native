@@ -62,7 +62,7 @@ public final class SelftestActivity extends Activity implements SurfaceHolder.Ca
         running = true;
         status.setText(ui(SelftestActivity.this, R.string.diagnostics_graphics_self_test_running_frames_about, FRAMES, FRAMES / 60));
         Thread t = new Thread(null, () -> {
-            // PEANUTS: the selftest runs on the GPU driver the player picked, as a game does (GpuDriver.env at a game's start). This process is its own and
+            // the selftest runs on the GPU driver the player picked, as a game does (GpuDriver.env at a game's start). This process is its own and
             // took nothing from the launcher, so it tested the system's driver: a phone whose own driver is Vulkan 1.1 failed here with a working custom
             // driver picked (GitHub #15: Adreno 650 with Turnip)
             GpuDriver.Info drv = GpuDriver.selected(SelftestActivity.this);

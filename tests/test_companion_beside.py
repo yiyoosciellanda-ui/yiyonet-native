@@ -41,12 +41,10 @@ class Hooks(unittest.TestCase):
         game = read('dev/peanuts/app/GameActivity.java')
         hooks = re.findall(r'^.*dev\.peanuts\.companion\.CompanionBeside\..*$', game, re.M)
         self.assertEqual(len(hooks), 3, hooks)
-        for h in hooks:
-            self.assertIn('// PEANUTS', h)
         self.assertRegex(game, r'root\.addView\(controls, [^\n]+\n\s+dev\.peanuts\.companion\.CompanionBeside\.attach\(this, root, surface, controls\);')
         # a controller connected (the on-screen controls hide at its first input, not here)
         self.assertRegex(game, r'if \(!pads\.add\(id\)\) return;[^\n]*\n\s+dev\.peanuts\.companion\.CompanionBeside\.gamepad\(this, true\);')
-        self.assertRegex(game, r'if \(pads\.remove\(id\)\) \{[^\n]*\n\s+if \(pads\.isEmpty\(\)\) controls\.setGamepad\(false\);[^\n]*\n[^\n]*rumble\.reroute\(pads\);\n\s+\}\n\s+if \(pads\.isEmpty\(\)\) dev\.peanuts\.companion\.CompanionBeside\.gamepad\(this, false\);')   # PEANUTS: #1246 reroutes rumble in the same block
+        self.assertRegex(game, r'if \(pads\.remove\(id\)\) \{[^\n]*\n\s+if \(pads\.isEmpty\(\)\) controls\.setGamepad\(false\);[^\n]*\n[^\n]*rumble\.reroute\(pads\);\n\s+\}\n\s+if \(pads\.isEmpty\(\)\) dev\.peanuts\.companion\.CompanionBeside\.gamepad\(this, false\);')   # #1246 reroutes rumble in the same block
 
     def test_companion_tells_beside(self):
         src = read('dev/peanuts/companion/Companion.java')
@@ -95,7 +93,7 @@ class Window(unittest.TestCase):
 class Menus(unittest.TestCase):
     def test_arrange_screens(self):
         panel = read('dev/peanuts/app/InGamePanel.java')
-        self.assertIn('new GameMenu.Item("panel", "Arrange screens", false,', panel)
+        self.assertIn('new GameMenu.Item("panel", ui(a, R.string.menu_arrange), false,', panel)
         self.assertIn('dev.peanuts.companion.ArrangeScreens.open(a)', panel)
         arrange = read('dev/peanuts/companion/ArrangeScreens.java')
         self.assertIn('PeanutsPrefs.besideLayout(game, CompanionBeside.titleId(), shape, auto ? null : BesideLayout.save(l, w, h));', arrange, 'the automatic layout saves nothing')

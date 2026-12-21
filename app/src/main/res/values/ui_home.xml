@@ -447,4 +447,7 @@
     <string name="home_pick_lossless_dll">Pick Lossless.dll</string>
     <string name="home_no_log_yet">No log yet.</string>
     <string name="home_no_app_can_open">No app can open %1$s</string>
+    <string name="home_zero_fg_credit">ZeroFG by hy300leosquizz and the ZeroFG contributors (Apache-2.0).</string>
+    <string name="home_built_without_zerofg">" Built without ZeroFG."</string>
+    <string name="home_zerofg_is_built_in_no_file">ZeroFG is built in and needs no file.</string>
 </resources>

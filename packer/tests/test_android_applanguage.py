@@ -123,7 +123,7 @@ class Resources(unittest.TestCase):
 
     def test_actions_do_not_depend_on_translated_button_text(self):
         src = REPO / "app/src/main/java/dev/peanuts"
-        catalog = (src / "CatalogActivity.java").read_text(encoding="utf-8")
+        catalog = (src / "companion/CatalogActivity.java").read_text(encoding="utf-8")
         self.assertIn("boolean remove = installed != null && installed.equals(item.version)", catalog)
         self.assertIn("if (remove)", catalog)
         self.assertNotIn("b.getText()", catalog)

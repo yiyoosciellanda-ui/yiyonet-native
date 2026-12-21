@@ -173,7 +173,7 @@ public final class HudSettings {
         }
     }
 
-    /** PEANUTS (#538 landing): sets the Build tag box without making the pill's hidden tag the table's too. The box's listener writes overlay_tag; a false written
+    /** #538 landing: sets the Build tag box without making the pill's hidden tag the table's too. The box's listener writes overlay_tag; a false written
      *  only because the pill hides the tag is taken back (unset reads off under the pill and on under the table and classic), so a player who tries the pill and
      *  goes back keeps the tag. A player's own tap still writes what they chose. */
     private static void tagBox(SharedPreferences p, CheckBox b, boolean on, boolean pill) {

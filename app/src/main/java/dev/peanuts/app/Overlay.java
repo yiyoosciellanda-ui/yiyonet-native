@@ -1,6 +1,6 @@
 package dev.peanuts.app;
 
-import dev.peanuts.overlay.HudSettings;   // PEANUTS: shared item keys and localized labels
+import dev.peanuts.overlay.HudSettings;   // shared item keys and localized labels
 
 import static dev.peanuts.ui.AppText.ui;
 
@@ -199,8 +199,8 @@ final class Overlay {
         ticks++;
         boolean fps = Prefs.overlayItem(ctx, "fps"), dot = Prefs.overlayItem(ctx, "throttle"), gpu = Prefs.overlayItem(ctx, "gpu"),
                 cpu = Prefs.overlayItem(ctx, "cpu"), bat = Prefs.overlayItem(ctx, "battery"), mem = Prefs.overlayItem(ctx, "memory");
-        boolean soc = Prefs.overlayItem(ctx, "soc");   // PEANUTS: SoC temperature (SocTemp)
-        if (!fps && !dot && !gpu && !cpu && !bat && !mem && !soc && !dev.peanuts.overlay.Hud.extra(ctx)) return null;   // PEANUTS: && !soc (SocTemp), graph / driver items (Hud)
+        boolean soc = Prefs.overlayItem(ctx, "soc");   // SoC temperature (SocTemp)
+        if (!fps && !dot && !gpu && !cpu && !bat && !mem && !soc && !dev.peanuts.overlay.Hud.extra(ctx)) return null;   // && !soc (SocTemp), graph / driver items (Hud)
         if (mem) askMemory();
         if (dot || cpu) readCpu();
         if (dot) { readThermal(); level = level(); note(); }
@@ -221,18 +221,20 @@ final class Overlay {
             else s.append(String.format(Locale.ROOT, "%.0f fps", rate[0]));
         }
         if (fps && fresh) line(s, String.format(Locale.ROOT, "%.1f ms", rate[2]));
-        if (fps && (rate[3] == 1 || rate[3] == 2)) line(s, "LSFG");
-        if (fps && rate[3] < 0) line(s, ui(ctx, R.string.screens_no_lsfg));
-        if (gpu && dev.peanuts.overlay.Hud.classic(ctx)) {   // PEANUTS: GPU load % and clock (Hud.gpuText)
-            String gpuVal = dev.peanuts.overlay.Hud.gpuText(rate[5], fresh);   // PEANUTS
+        String gen = fps && (rate[3] == 1 || rate[3] == 2) ? FrameGenChoice.running(Native.frameGenBackend()) : null;   // the generator running (ZeroFG, LSFG), null: none named
+        dev.peanuts.overlay.Hud.generator(gen);   // the table's FG row and the pill's rate name it too
+        if (fps && (rate[3] == 1 || rate[3] == 2)) line(s, dev.peanuts.ui.AppText.display(ctx, gen != null ? gen : "FG"));
+        if (fps && rate[3] < 0) line(s, dev.peanuts.ui.AppText.display(ctx, "no FG"));   // the one chosen could not run (the in-game panel's "Now:" line says why)
+        if (gpu && dev.peanuts.overlay.Hud.classic(ctx)) {   // GPU load % and clock (Hud.gpuText)
+            String gpuVal = dev.peanuts.overlay.Hud.gpuText(rate[5], fresh);
             if (!gpuVal.isEmpty()) line(s, "GPU " + gpuVal);
         } else if (gpu && fresh && rate[5] >= 0) {
             line(s, String.format(Locale.ROOT, "GPU %.1f ms", rate[5]));
         }
         if (cpu) caps(s);
-        if (soc) dev.peanuts.overlay.SocTemp.append(s);   // PEANUTS: SoC temperature line (SocTemp)
+        if (soc) dev.peanuts.overlay.SocTemp.append(s);   // SoC temperature line (SocTemp)
         if (bat && batLevel >= 0) {
-            float w = Prefs.overlayItem(ctx, "power") && dev.peanuts.overlay.Hud.classic(ctx) ? dev.peanuts.overlay.Hud.power(ctx, charging) : Float.NaN;   // PEANUTS: one power reading (Hud.power)
+            float w = Prefs.overlayItem(ctx, "power") && dev.peanuts.overlay.Hud.classic(ctx) ? dev.peanuts.overlay.Hud.power(ctx, charging) : Float.NaN;   // one power reading (Hud.power)
             line(s, (Float.isNaN(batTemp) ? "" : String.format(Locale.ROOT, "%.0f°C ", batTemp)) + batLevel + (charging ? "% ⚡\uFE0E" : "%")
                     + dev.peanuts.overlay.FrameStats.powerText(w, charging));
         }
@@ -244,7 +246,7 @@ final class Overlay {
                 s.setSpan(new ForegroundColorSpan(DOT[2]), s.length() - 3, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
-        return dev.peanuts.overlay.Hud.table(ctx, s, rate, fresh, level, mainCap(), batTemp, batLevel, charging, rss, memTotal, memAvail, memLow);   // every line at the overlay's one size (GameActivity.OVERLAY_SP): at 8 sp a smaller second size would no longer read   // PEANUTS: the table style (Hud)
+        return dev.peanuts.overlay.Hud.table(ctx, s, rate, fresh, level, mainCap(), batTemp, batLevel, charging, rss, memTotal, memAvail, memLow);   // every line at the overlay's one size (GameActivity.OVERLAY_SP): at 8 sp a smaller second size would no longer read   // the table style (Hud)
     }
 
     /** The text with its colours (the dot's, "low"), so that a change of colour alone counts as a change of the text */
@@ -305,10 +307,10 @@ final class Overlay {
             int w = view.getMeasuredWidth(), h = view.getMeasuredHeight();
             if (w <= 0 || h <= 0) return Native.overlaySet(slot, null, 0, 0, 0);
             view.layout(0, 0, w, h);
-            // PEANUTS begin: the stats block's margins and background from its place and style (dev.peanuts.overlay.Hud.margins): the pill floats off the edges, a centred block is centred
-            int[] pm = slot == 1 ? dev.peanuts.overlay.Hud.margins(view, h, this.inL, this.inT, this.inR) : null;   // PEANUTS: Hud.margins
+            // the stats block's margins and background from its place and style (dev.peanuts.overlay.Hud.margins): the pill floats off the edges, a centred block is centred
+            int[] pm = slot == 1 ? dev.peanuts.overlay.Hud.margins(view, h, this.inL, this.inT, this.inR) : null;   // Hud.margins
             int inL = pm != null ? pm[0] : this.inL, inT = pm != null ? pm[1] : this.inT, inR = pm != null ? pm[2] : this.inR;
-            // PEANUTS end
+
             int bw = w + inL + inR, bh = h + inT;   // the margin is empty pixels at the block's top and its side(s)
             if (bm == null || bm.getWidth() < bw || bm.getHeight() < bh) {   // a little larger than asked, so a block a few pixels wider does not need a new one
                 bm = Bitmap.createBitmap(Math.max(bw + 32, bm != null ? bm.getWidth() : 0), Math.max(bh + 16, bm != null ? bm.getHeight() : 0), Bitmap.Config.ARGB_8888);

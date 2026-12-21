@@ -603,4 +603,25 @@
     <label key="Cheats" text="@string/cheats_title" />
     <label key="Players" text="@string/controls_players" />
     <label key="As the others" text="@string/controls_as_the_others" />
+    <label key="Frame generation options" text="@string/game_frame_generation_options" help="@string/game_frame_generation_options_help" />
+    <label key="Controller layout" text="@string/game_controller_layout" />
+    <label key="ZeroFG (built in)" text="@string/game_zero_fg_builtin" />
+    <label key="LSFG (needs your Lossless.dll)" text="@string/game_lsfg_needs_file_choice" />
+    <label key="FG" text="@string/game_frame_generation_short" />
+    <label key="no FG" text="@string/game_no_fg" />
+    <label key="Get kit" text="@string/pnk_get_kit" />
+    <label key="Update kit" text="@string/pnk_update_kit" />
+    <label key="Update kit (rebuild)" text="@string/pnk_update_kit_rebuild" />
+    <label key="Install kit" text="@string/pnk_install_kit" />
+    <label key="Import .pnk kit" text="@string/pnk_import_kit" />
+    <label key="Import a .pnk kit" text="@string/pnk_import_kit_heading" />
+    <label key="Kit available" text="@string/pnk_kit_available" />
+    <label key="Kit details" text="@string/pnk_kit_details" />
+    <label key="App versions" text="@string/pnk_app_versions" />
+    <label key="What the kit asks to do" text="@string/pnk_kit_asks" />
+    <label key="Install impact" text="@string/pnk_install_impact" />
+    <label key="Add support for this game from a .pnk kit file" text="@string/pnk_add_support" />
+    <label key="Newer app required" text="@string/pnk_newer_app_required" />
+    <label key="Downloading kit" text="@string/pnk_downloading_kit" />
+    <label key="Kit download failed" text="@string/pnk_download_failed" />
 </labels>

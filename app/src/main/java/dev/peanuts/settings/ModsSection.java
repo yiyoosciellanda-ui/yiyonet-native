@@ -135,7 +135,7 @@ public final class ModsSection {
     }
 
     /**
-     * The pack a start of this game uses (MainActivity.launch's PEANUTS hook): the variant's when code mods are on and their build is ready, else packDir as it
+     * The pack a start of this game uses (MainActivity.launch's hook): the variant's when code mods are on and their build is ready, else packDir as it
      * is. With code mods on and no build of them that can be played, notBuilt (may be null) is run: the launcher then does not start the game's own pack but
      * asks ({@link #waitText}; issue #514: the game without its code mods wrote over the modded game's save at its start). Anything unreadable: packDir
      */

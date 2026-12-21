@@ -236,8 +236,9 @@ final class GameSettings {
         }
         if (Prefs.drsGame(id) && !simple)   // the host's dynamic resolution slider: testers only for a game with Resolution presets (Quality is the game's own dynamic resolution)
             speed.add(track(recRows, Recommend.DRS, new Ui.Setting(a, "📏", "Dynamic resolution", v -> drs(a, g, again)).value(drsValue(Prefs.drs(a, id))).chevron(a)));
-        if (BuildConfig.NX_LSFG)   // on / off for this game (Lsfg.on); its target, multiplier and motion estimation stay Settings' for every game
-            speed.add(new Ui.Setting(a, "✨", "Frame generation", null).toggle(a, Lsfg.on(a, id), (b, on) -> Lsfg.on(a, id, on)).says(ui(a, R.string.game_adds_frames_between_the_games_own), ui(a, R.string.game_the_games_own_frames_only)));
+        if (BuildConfig.NX_LSFG)   // the generator for this game (Lsfg.choice); its target and multiplier stay Settings' for every game
+            speed.add(new Ui.Setting(a, "✨", ui(a, R.string.game_frame_generation_short), v -> frameGen(a, g, again))
+                    .value(dev.peanuts.ui.AppText.display(a, Lsfg.summary(a, id))).chevron(a));
         speed.add(track(recRows, Recommend.DRIVER, new Ui.Setting(a, "🎮", "GPU driver", v -> dev.peanuts.ui.DriverActivity.openForGame(a, g.titleId, g.name)).value(driverShort(a, id)).chevron(a)));   // PEANUTS: the full GPU driver page, scoped to this game
 
         // ---- Game options: the profile's own switches ----
@@ -316,6 +317,10 @@ final class GameSettings {
         controls.add(new Ui.Setting(a, "📳", "Rumble", null).toggle(a, Prefs.rumble(a, id), (b, on) -> Prefs.rumble(a, id, on)).says(ui(a, R.string.game_the_controller_or_the_phone_without), ui(a, R.string.game_no_rumble)));
         controls.add(new Ui.Setting(a, "🕹️", "Button mapping", v -> PadMapUi.forGame(a, g, again)).value(PadMapUi.label(a, id)).chevron(a));
         controls.add(new Ui.Setting(a, "🎮", "On-screen controller", v -> TouchPage.open(a, id, g.name)).value(TouchPage.gameLabel(a, id)).chevron(a));   // this game's own settings and layout
+        java.util.Map<String, ?> touch = Prefs.open(a, "touch_controls").getAll();
+        if (dev.peanuts.touch.KitLayouts.offered(touch, id))
+            controls.add(new Ui.Setting(a, "🧩", ui(a, R.string.game_controller_layout), v -> controllerLayout(a, g, again))
+                    .value(dev.peanuts.ui.AppText.display(a, dev.peanuts.touch.KitLayouts.label(touch, id, dev.peanuts.touch.KitLayouts.choice(touch, id)))).chevron(a));
         controls.add(new Ui.Setting(a, "🎯", "Motion sensitivity", v -> motionSens(a, g, again)).value(Prefs.MOTION_NAMES[Prefs.motionSens(a, id)]).note(ui(a, R.string.game_how_far_the_phones_gyro_turns)).chevron(a));
         // PEANUTS: the Xbox button labels row is removed (owner 2026-11-26; Prefs.dropXboxSwap)
 
@@ -327,9 +332,9 @@ final class GameSettings {
                 .says(ui(a, R.string.game_repeated_meshes_drawn_as_one), ui(a, R.string.game_one_draw_per_mesh)));
         advanced.add(new Ui.Setting(a, "🧱", "Classic render passes", null).toggle(a, Prefs.classicPasses(a, id), (b, on) -> Prefs.classicPasses(a, id, on))
                 .says(ui(a, R.string.game_less_cpu_a_pass_on_qualcomms), ui(a, R.string.game_dynamic_rendering)));
-        Ui.Setting pso = new Ui.Setting(a, "🧵", "Background pipelines", null).toggle(a, Prefs.psoAsync(a, id), (b, on) -> { Prefs.psoAsync(a, id, on); refresh[0].run(); })   // PEANUTS(upstream-candidate)
+        Ui.Setting pso = new Ui.Setting(a, "🧵", "Background pipelines", null).toggle(a, Prefs.psoAsync(a, id), (b, on) -> { Prefs.psoAsync(a, id, on); refresh[0].run(); })
                 .says(ui(a, R.string.game_a_short_pop_in_not_a), ui(a, R.string.game_made_when_first_drawn_may_stutter));
-        advanced.add(track(recRows, Recommend.PSO_ASYNC, pso));   // PEANUTS(upstream-candidate)
+        advanced.add(track(recRows, Recommend.PSO_ASYNC, pso));
         advanced.add(new Ui.Setting(a, "💾", "RAM saver", null).toggle(a, Prefs.ramSaver(a, id), (b, on) -> Prefs.ramSaver(a, id, on))
                 .says(ui(a, R.string.game_texture_data_in_a_file_needs), ui(a, R.string.game_texture_data_in_compressed_ram)));
         advanced.add(new Ui.Setting(a, "⚡", "Use fast cores", null).toggle(a, Prefs.pinThreads(a, id), (b, on) -> Prefs.pinThreads(a, id, on))
@@ -673,7 +678,7 @@ final class GameSettings {
 
     static String phoneTag() { return dev.peanuts.ui.AppLanguage.phoneTag(PathUtil.app); }
 
-    // PEANUTS(upstream-candidate): per-game language defaults to global console language
+    // Per-game language defaults to the global console language.
     /** Game language (DM_LANG, GameLanguage): the global console language first (the default), then the console's languages; a game without the one picked uses one it has */
     static void language(android.app.Activity a, Game g, Runnable done) {   // the in-game panel's shortcut too
         String[] labels = new String[GameLanguage.CODES.length + 1];
@@ -907,6 +912,35 @@ final class GameSettings {
     private static void upscaler(MainActivity a, Game g, Runnable done) {   // the Upscaler (GameUpscaler: DM_VK_NDSR and the present's scaling); the in-game panel changes it live
         choose(a, ui(a, R.string.game_upscaler, g.name), GameUpscaler.MODES, firstLabel(recLabel(GameUpscaler.MODES, Recommend.UPSCALERS, Prefs.rec(a, g.titleId, Recommend.UPSCALER)), GameUpscaler.MODES[GameUpscaler.mode(a)]), GameUpscaler.ownMode(a, g.titleId), GameUpscaler.mode(a, g.titleId),
                v -> GameUpscaler.mode(a, g.titleId, v), done);
+    }
+
+    /** The controller layout the game draws from its next start: standard, the player's own, or a kit layout. */
+    private static void controllerLayout(android.app.Activity a, Game g, Runnable done) {
+        android.content.SharedPreferences p = Prefs.open(a, "touch_controls");
+        java.util.Map<String, ?> now = p.getAll();
+        List<String> choices = dev.peanuts.touch.KitLayouts.choices(now, g.titleId);
+        String[] labels = new String[choices.size()];
+        for (int k = 0; k < labels.length; k++) labels[k] = dev.peanuts.ui.AppText.display(a,
+                dev.peanuts.touch.KitLayouts.label(now, g.titleId, choices.get(k)));
+        int checked = Math.max(0, choices.indexOf(dev.peanuts.touch.KitLayouts.choice(now, g.titleId)));
+        new dev.peanuts.ui.Sheet(a).setTitle(ui(a, R.string.game_controller_layout_for, g.name)).setSingleChoiceItems(labels, checked, (x, w) -> {
+            p.edit().putString(dev.peanuts.touch.KitLayouts.choiceKey(g.titleId), choices.get(w)).commit();
+            x.dismiss();
+            done.run();
+        }).setNegativeButton(ui(a, R.string.look_cancel), null).show();
+    }
+
+    /** The selected game generator; choosing LSFG without the player's DLL opens the file picker. */
+    private static void frameGen(MainActivity a, Game g, Runnable done) {
+        int[] offered = FrameGenChoice.offered(BuildConfig.NX_ZEROFG);
+        String[] labels = new String[offered.length];
+        for (int i = 0; i < offered.length; i++) labels[i] = dev.peanuts.ui.AppText.display(a, FrameGenChoice.label(offered[i]));
+        choose(a, ui(a, R.string.game_frame_generation_for, g.name), labels,
+                dev.peanuts.ui.AppText.display(a, FrameGenChoice.name(Lsfg.choice(a))), Lsfg.ownChoice(a, g.titleId),
+                FrameGenChoice.index(Lsfg.choice(a, g.titleId), BuildConfig.NX_ZEROFG), v -> {
+                    Lsfg.choice(a, g.titleId, v == null ? null : offered[v]);
+                    if (Lsfg.needsDll(a, g.titleId)) a.pickLosslessDll();
+                }, done);
     }
 
     private static void sharpness(MainActivity a, Game g, Runnable done) {   // FSR's RCAS sharpening (GameUpscaler, DM_VK_NDSR_SHARP)

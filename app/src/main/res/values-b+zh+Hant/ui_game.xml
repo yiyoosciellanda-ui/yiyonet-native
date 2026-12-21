@@ -388,4 +388,16 @@
     <string name="game_cheats_file_value">檔案中的值為 %1$s</string>
     <string name="game_cheats_number">%1$s，數值 %2$s</string>
     <string name="game_cheats_file_number">%1$s，數值 %2$s，檔案中的值為 %3$s</string>
+    <string name="game_frame_generation_short">影格生成</string>
+    <string name="game_frame_generation_for">影格生成 · %1$s</string>
+    <string name="game_frame_generation_options">影格生成選項</string>
+    <string name="game_frame_generation_options_help">設定目標影格率、每個遊戲影格要生成的影格數，以及 LSFG 的動作估算尺寸。也可在此選擇 Lossless.dll。</string>
+    <string name="game_controller_layout">控制器配置</string>
+    <string name="game_controller_layout_for">控制器配置 · %1$s</string>
+    <string name="game_zero_fg_builtin">ZeroFG（內建）</string>
+    <string name="game_lsfg_needs_file_choice">LSFG（需要你自己的 Lossless.dll）</string>
+    <string name="game_lsfg_needs_lossless">LSFG · 需要你自己的 Lossless.dll</string>
+    <string name="game_frame_gen_value">%1$s · %2$s</string>
+    <string name="game_frame_gen_kept_for_this_game">此遊戲會保留自己的影格生成器選擇。其他遊戲使用全域選擇。</string>
+    <string name="game_no_fg">影格生成未執行</string>
 </resources>

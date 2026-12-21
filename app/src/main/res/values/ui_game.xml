@@ -388,4 +388,16 @@
     <string name="game_cheats_file_value">File: %1$s</string>
     <string name="game_cheats_number">%1$s, number %2$s</string>
     <string name="game_cheats_file_number">%1$s, number %2$s, the file has %3$s</string>
+    <string name="game_frame_generation_short">Frame generation</string>
+    <string name="game_frame_generation_for">Frame generation · %1$s</string>
+    <string name="game_frame_generation_options">Frame generation options</string>
+    <string name="game_frame_generation_options_help">The target frame rate, the frames added for each game frame and, for LSFG, the motion estimation size. Pick Lossless.dll here too.</string>
+    <string name="game_controller_layout">Controller layout</string>
+    <string name="game_controller_layout_for">Controller layout · %1$s</string>
+    <string name="game_zero_fg_builtin">ZeroFG (built in)</string>
+    <string name="game_lsfg_needs_file_choice">LSFG (needs your Lossless.dll)</string>
+    <string name="game_lsfg_needs_lossless">LSFG · needs your Lossless.dll</string>
+    <string name="game_frame_gen_value">%1$s · %2$s</string>
+    <string name="game_frame_gen_kept_for_this_game">The generator is kept for this game. The other choices count for every game.</string>
+    <string name="game_no_fg">No frame generation</string>
 </resources>

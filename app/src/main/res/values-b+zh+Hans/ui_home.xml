@@ -447,4 +447,7 @@
     <string name="home_pick_lossless_dll">选择 Lossless.dll</string>
     <string name="home_no_log_yet">暂无日志。</string>
     <string name="home_no_app_can_open">没有应用可以打开 %1$s</string>
+    <string name="home_zero_fg_credit">ZeroFG 由 hy300leosquizz 和 ZeroFG 贡献者开发（Apache-2.0）。</string>
+    <string name="home_built_without_zerofg">此版本未包含 ZeroFG。</string>
+    <string name="home_zerofg_is_built_in_no_file">ZeroFG 已内置，无需文件。</string>
 </resources>
