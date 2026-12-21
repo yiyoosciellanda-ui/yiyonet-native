@@ -93,7 +93,7 @@ class Window(unittest.TestCase):
 class Menus(unittest.TestCase):
     def test_arrange_screens(self):
         panel = read('dev/peanuts/app/InGamePanel.java')
-        self.assertIn('new GameMenu.Item("panel", "Arrange screens", false,', panel)
+        self.assertIn('new GameMenu.Item("panel", ui(a, R.string.menu_arrange), false,', panel)
         self.assertIn('dev.peanuts.companion.ArrangeScreens.open(a)', panel)
         arrange = read('dev/peanuts/companion/ArrangeScreens.java')
         self.assertIn('PeanutsPrefs.besideLayout(game, CompanionBeside.titleId(), shape, auto ? null : BesideLayout.save(l, w, h));', arrange, 'the automatic layout saves nothing')

@@ -79,7 +79,7 @@ public final class PnkCapabilitySheet {
         body.group(trustCard);
 
         // Which app versions the kit was checked with (its baseline against the app's window), and the older app behaviour it keeps (its holds)
-        body.group(Sheet.heading(activity, "App versions"));
+        body.group(Sheet.heading(activity, AppText.display(activity, "App versions")));
         body.under(PUi.body(activity, baselineSummary(probe)));
         if (probe.hasHolds()) {
             for (PnkImporter.EngineHold hold : probe.engineHolds) {
@@ -88,7 +88,7 @@ public final class PnkCapabilitySheet {
         }
 
         // What the kit asks to do, and whether this app does it (USED_CAPABILITY)
-        body.group(Sheet.heading(activity, "What the kit asks to do"));
+        body.group(Sheet.heading(activity, AppText.display(activity, "What the kit asks to do")));
         Map<String, PnkImporter.CapabilityState> caps = probe.capabilities.requestedCapabilities();
         if (caps.isEmpty()) {
             body.under(PUi.body(activity, "Nothing beyond its tables and settings."));
@@ -124,7 +124,7 @@ public final class PnkCapabilitySheet {
 
         // Update impact summary (play_only, rebuild_shaders, rebuild_code, fresh_install).
         if (diff != null) {
-            body.group(Sheet.heading(activity, "Install impact"));
+            body.group(Sheet.heading(activity, AppText.display(activity, "Install impact")));
             body.under(PUi.body(activity, impactSummary(diff)));
             if (diff.installedVersion != null) {
                 body.note(dev.peanuts.build.PnkStore.versionLine(diff.installedVersion, diff.candidateVersion));
@@ -164,7 +164,7 @@ public final class PnkCapabilitySheet {
             optInRow.addView(tier2Switch, PUi.wrap());
             optInRow.setClickable(true);
             optInRow.setFocusable(true);
-            optInRow.setContentDescription("Allow this local or unsigned kit, off");
+            optInRow.setContentDescription(AppText.ui(activity, R.string.pnk_allow_unsigned, AppText.display(activity, "Off")));
             optInRow.setOnClickListener(v -> tier2Switch.toggle());
             body.under(optInRow);
         } else {
@@ -173,12 +173,12 @@ public final class PnkCapabilitySheet {
         }
 
         final boolean[] acted = { false };
-        String positiveLabel = diff != null && diff.installedVersion != null ? "Update kit" : "Install kit";
+        String positiveLabel = AppText.display(activity, diff != null && diff.installedVersion != null ? "Update kit" : "Install kit");
         AlertDialog dialog = new Sheet(activity)
-                .setTitle("Kit details")
+                .setTitle(AppText.display(activity, "Kit details"))
                 .setView(body)
                 .setPositiveButton(positiveLabel, null)
-                .setNegativeButton("Cancel", (d, w) -> {
+                .setNegativeButton(AppText.display(activity, "Cancel"), (d, w) -> {
                     acted[0] = true;
                     if (callback != null) callback.onCancelled();
                 })
@@ -201,7 +201,7 @@ public final class PnkCapabilitySheet {
                     tier2Confirmed[0] = checked;
                     enable(installBtn, checked);
                     if (optInRow != null) {
-                        optInRow.setContentDescription("Allow this local or unsigned kit, " + (checked ? "on" : "off"));
+                        optInRow.setContentDescription(AppText.ui(activity, R.string.pnk_allow_unsigned, AppText.display(activity, checked ? "On" : "Off")));
                     }
                 });
             }
