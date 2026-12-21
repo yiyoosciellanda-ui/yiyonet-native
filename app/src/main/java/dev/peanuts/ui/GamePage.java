@@ -475,14 +475,14 @@ public final class GamePage {
     /** Cached .pnk feed status badge (Play-only vs rebuild-required vs newer app required); refreshes off the UI thread. */
     private static TextView pnkFeedChip(Activity a, Facts f) {
         TextView t = chip(a);
-        applyPnkChip(t, KitsUi.cachedEntry(f.titleId));
+        applyPnkChip(a, t, KitsUi.cachedEntry(f.titleId));
         KitsUi.refreshFeedEntryAsync(a, f.titleId, entry -> {
-            if (t.isAttachedToWindow()) applyPnkChip(t, entry);
+            if (t.isAttachedToWindow()) applyPnkChip(a, t, entry);
         });
         return t;
     }
 
-    private static void applyPnkChip(TextView t, dev.peanuts.build.PnkFeedClient.FeedEntry entry) {
+    private static void applyPnkChip(Activity a, TextView t, dev.peanuts.build.PnkFeedClient.FeedEntry entry) {
         String badge = KitsUi.pnkHasLibraryNotice(entry) ? KitsUi.pnkImpactBadge(a, entry) : null;
         if (badge == null || badge.isEmpty()) {
             t.setVisibility(View.GONE);
