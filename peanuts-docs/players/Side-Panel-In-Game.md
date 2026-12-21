@@ -68,6 +68,8 @@ The live lines on this tab (the frame rate now) refresh twice a second while it 
 - **Overlay**: the master switch and one switch per item.
 
 ### Cheats
+For games with several built programs, open **Mods & Cheats > Cheats** on the game page and select the program before adding cheats. Check the name and title ID below the selector. Each program keeps its own cheats.
+
 Only for a game with cheats and with Game settings > Cheats on: one switch per cheat, grouped by section, live. **X All off** in the tab's header turns them all off. See [Cheats](faq/mods-and-cheats.md#how-do-i-use-cheats).
 
 ### Mods
